@@ -71,6 +71,7 @@ button{cursor:pointer;touch-action:manipulation}
 .bare.on .card{opacity:1;transition:opacity .2s}
 .mobile body{padding:calc(var(--sat,0px) + 12px) 12px calc(var(--sab,0px) + 12px)}
 .mobile .toast{bottom:calc(var(--sab,0px) + 16px)}
+html:not(.desktop) .pc{display:none}
 .desktop body{padding:2.4rem 3.2rem 4rem;user-select:none;-webkit-user-select:none;cursor:default}
 .desktop .card{margin:0 auto;align-self:flex-start}
 .win{display:none;gap:.4rem;margin:0 .6rem 0 auto;opacity:0;transition:opacity .25s}
@@ -291,6 +292,8 @@ button{cursor:pointer;touch-action:manipulation}
       <div class="opt"><span>한 주의 시작</span><div class="seg" role="group" aria-label="한 주의 시작" data-set="start"><i></i><button type="button" data-v="1">월요일</button><button type="button" data-v="0">일요일</button></div></div>
       <div class="opt"><span>시간 표시</span><div class="seg" role="group" aria-label="시간 표시" data-set="clock"><i></i><button type="button" data-v="24">24시간</button><button type="button" data-v="12">12시간</button></div></div>
       <div class="opt"><span>한국 공휴일</span><div class="seg" role="group" aria-label="한국 공휴일" data-set="hol"><i></i><button type="button" data-v="on">표시</button><button type="button" data-v="off">숨김</button></div></div>
+      <div class="opt pc"><span>PC 켤 때 자동 실행</span><div class="seg" role="group" aria-label="PC 켤 때 자동 실행" data-set="boot"><i></i><button type="button" data-v="on">켜기</button><button type="button" data-v="off">끄기</button></div></div>
+      <div class="opt pc"><span>항상 위에 표시</span><div class="seg" role="group" aria-label="항상 위에 표시" data-set="top"><i></i><button type="button" data-v="on">켜기</button><button type="button" data-v="off">끄기</button></div></div>
       <div class="data">
         <button type="button" class="btn" id="exp">백업 저장</button>
         <button type="button" class="btn" id="imp">백업 불러오기</button>
@@ -385,7 +388,7 @@ const clean = e => ({id:String(e.id||uid()),date:e.date,time:e.time||'',title:e.
   ...(e.repeat === 'weekly'?{repeat:'weekly',until:e.until||'',skip:(Array.isArray(e.skip)?e.skip:[]).filter(isDate)}:{})});
 
 let events, prefs;
-const DEF = {lang:'en',start:'1',clock:'24',hol:'on',view:'week'};
+const DEF = {lang:'en',start:'1',clock:'24',hol:'on',view:'week',boot:'on',top:'on'};
 function load(){
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(KEY)); } catch {}
@@ -677,9 +680,10 @@ function paintSettings(){
   });
   $('unsample').hidden = !events.some(e => e.sample);
 }
+let hostSet = () => {}; // 데스크톱에서만 채운다
 document.querySelectorAll('[data-set]').forEach(g => g.onclick = e => {
   const v = e.target.dataset.v; if (!v) return;
-  prefs[g.dataset.set] = v; save(); paintSettings(); render();
+  prefs[g.dataset.set] = v; save(); paintSettings(); render(); hostSet(g.dataset.set);
 });
 $('exp').onclick = () => {
   const name = `soft-schedule-${iso(now())}.json`, text = JSON.stringify({app:'soft-schedule',version:1,events},null,2);
@@ -745,6 +749,16 @@ if (window.__TAURI__) {
   }).catch(() => {});
   const fit = () => { const h = Math.ceil(target()); clearTimeout(timer2); if (h > height) return apply(h); if (h < height) timer2 = setTimeout(() => apply(Math.ceil(target())),650); };
   new MutationObserver(fit).observe($('card'),{subtree:true,attributes:true,childList:true,attributeFilter:['style','class','hidden']});
+  /* 자동 실행은 실제 Windows 등록 상태를 화면에 맞춘다 (작업 관리자에서 껐으면 끔으로 보인다) */
+  const boot = async byUser => {
+    const want = prefs.boot === 'on'; let real = !want;
+    try { real = await __TAURI__.core.invoke('autostart',{on:want,byUser}); } catch {}
+    if (real === want) return;
+    prefs.boot = real ? 'on' : 'off'; save(); paintSettings();
+    if (byUser) toast('자동 실행 설정을 바꾸지 못했어요.');
+  };
+  const top = () => win.setAlwaysOnTop(prefs.top === 'on').catch(() => {});
+  hostSet = k => { if (k === 'boot') boot(true); if (k === 'top') top(); };
   $('winMin').onclick = () => win.minimize(); $('winClose').onclick = () => win.close();
   $('card').addEventListener('pointerdown',e => { if (e.button === 0 && !e.target.closest('button,input,label,.cal,.seg,.ev')) win.startDragging(); });
   addEventListener('contextmenu',e => { if (!e.target.closest('input')) e.preventDefault(); });
@@ -755,7 +769,7 @@ if (window.__TAURI__) {
       const p = JSON.parse(localStorage.getItem(POS)), mons = await W.availableMonitors();
       if (p && mons.some(m => p.x+200 > m.position.x && p.x+200 < m.position.x+m.size.width && p.y+60 > m.position.y && p.y+60 < m.position.y+m.size.height)) await win.setPosition(new PhysicalPosition(p.x,p.y));
     } catch {}
-    await apply(Math.ceil(target())); ready = true; await win.show(); await win.setFocus();
+    await apply(Math.ceil(target())); ready = true; await top(); await win.show(); await win.setFocus(); boot(false);
   })();
 }
 
