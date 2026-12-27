@@ -1,0 +1,16 @@
+# 설치 파일은 릴리스에만 올린다
+*.exe
+*.apk
+*.aab
+
+# 서명 키
+*.jks
+*.keystore
+keystore.properties
+
+target/
+build/
+.gradle/
+local.properties
+node_modules/
+desktop.ini

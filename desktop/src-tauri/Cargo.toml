@@ -1,0 +1,23 @@
+[package]
+name = "soft-schedule"
+version = "1.0.0"
+description = "Soft Schedule"
+authors = ["Lebi_Cybereun"]
+edition = "2021"
+rust-version = "1.94"
+resolver = "3"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-single-instance = "2"
+rfd = "0.15"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
