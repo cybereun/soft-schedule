@@ -1,5 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod update;
+
 use tauri::Manager;
 use winreg::{enums::HKEY_CURRENT_USER, RegKey};
 
@@ -51,7 +53,7 @@ fn main() {
                 let _ = w.set_focus();
             }
         }))
-        .invoke_handler(tauri::generate_handler![save_backup, autostart])
+        .invoke_handler(tauri::generate_handler![save_backup, autostart, update::update_check, update::update_install])
         .run(tauri::generate_context!())
         .expect("failed to start Soft Schedule");
 }

@@ -71,7 +71,9 @@ button{cursor:pointer;touch-action:manipulation}
 .bare.on .card{opacity:1;transition:opacity .2s}
 .mobile body{padding:calc(var(--sat,0px) + 12px) 12px calc(var(--sab,0px) + 12px)}
 .mobile .toast{bottom:calc(var(--sab,0px) + 16px)}
-html:not(.desktop) .pc{display:none}
+html:not(.desktop) .pc,html:not(.bare) .app{display:none}
+.app .btn{height:4rem;width:20rem;padding:0;font-size:1.35rem;flex:none}
+.app .btn:disabled{color:var(--soft)}
 .desktop body{padding:2.4rem 3.2rem 4rem;user-select:none;-webkit-user-select:none;cursor:default}
 .desktop .card{margin:0 auto;align-self:flex-start}
 .win{display:none;gap:.4rem;margin:0 .6rem 0 auto;opacity:0;transition:opacity .25s}
@@ -216,7 +218,7 @@ html:not(.desktop) .pc{display:none}
   .dows{font-size:1.25rem}
   .day{font-size:2.05rem}
   .ev strong{font-size:1.65rem}.ev time,.ev span,.none{font-size:1.45rem}
-  .field,.note{font-size:1.45rem}.opt,.btn,.data .btn,.mon,.seg button,.opt .seg button{font-size:1.55rem}
+  .field,.note{font-size:1.45rem}.opt,.btn,.data .btn,.app .btn,.mon,.seg button,.opt .seg button{font-size:1.55rem}
 }
 @media (prefers-reduced-motion:reduce){*,*::before{transition-duration:.01ms!important;transition-delay:0s!important}}
 </style>
@@ -294,6 +296,7 @@ html:not(.desktop) .pc{display:none}
       <div class="opt"><span>한국 공휴일</span><div class="seg" role="group" aria-label="한국 공휴일" data-set="hol"><i></i><button type="button" data-v="on">표시</button><button type="button" data-v="off">숨김</button></div></div>
       <div class="opt pc"><span>PC 켤 때 자동 실행</span><div class="seg" role="group" aria-label="PC 켤 때 자동 실행" data-set="boot"><i></i><button type="button" data-v="on">켜기</button><button type="button" data-v="off">끄기</button></div></div>
       <div class="opt pc"><span>항상 위에 표시</span><div class="seg" role="group" aria-label="항상 위에 표시" data-set="top"><i></i><button type="button" data-v="on">켜기</button><button type="button" data-v="off">끄기</button></div></div>
+      <div class="opt app"><span id="ver">버전</span><button type="button" class="btn" id="upd">업데이트 확인</button></div>
       <div class="data">
         <button type="button" class="btn" id="exp">백업 저장</button>
         <button type="button" class="btn" id="imp">백업 불러오기</button>
@@ -710,9 +713,9 @@ $('unsample').onclick = () => {
 
 /* ── 알림 ── */
 let timer;
-function toast(msg,undo){
+function toast(msg,undo,label = '되돌리기'){
   const t = $('toast'), b = t.querySelector('button');
-  t.querySelector('span').textContent = msg; b.hidden = !undo;
+  t.querySelector('span').textContent = msg; b.textContent = label; b.hidden = !undo;
   b.onclick = () => { t.classList.remove('on'); undo && undo(); };
   t.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => t.classList.remove('on'),undo?6000:3500);
 }
@@ -772,6 +775,44 @@ if (window.__TAURI__) {
     await apply(Math.ceil(target())); ready = true; await top(); await win.show(); await win.setFocus(); boot(false);
   })();
 }
+
+/* 새 버전: PC는 한 시간마다 확인해 스스로 설치하고 다시 켜진다. 휴대폰은 열 때 확인하고, 눌러서 설치한다 */
+if (window.__TAURI__ || window.SoftHost) (async () => {
+  const pc = window.__TAURI__, phone = window.SoftHost, VER = 'soft-schedule:version', TRIED = 'soft-schedule:update-tried', MIN = 60000;
+  const mine = pc ? await pc.app.getVersion() : phone.version(), was = localStorage.getItem(VER);
+  let found = '', busy = false, answer;
+  const paint = t => { $('upd').textContent = t || (found ? `${found} 설치` : '업데이트 확인'); $('upd').disabled = !!t; };
+  $('ver').textContent = `버전 ${mine}`; localStorage.setItem(VER,mine);
+  if (was && was !== mine) toast(`${mine} 버전으로 업데이트했어요.`);
+  window.softUpdate = v => answer?.(v);  // 휴대폰의 대답: 새 버전 번호, ''(최신), null(실패)
+  const askPhone = what => new Promise((ok,no) => { answer = v => v === null ? no() : ok(v); phone[what](); });
+
+  const install = async byUser => {
+    if (busy || !found) return;
+    if (!byUser && (panel === 'form' || localStorage.getItem(TRIED) === found)) return; // 입력 중이거나 이미 실패한 버전이면 미룬다
+    busy = true; paint('설치 중…');
+    try {
+      if (pc) { toast(`새 버전(${found})을 설치하고 다시 켤게요.`); localStorage.setItem(TRIED,found); await pc.core.invoke('update_install'); return; }
+      toast('내려받는 중이에요. 설치되면 앱을 다시 열어 주세요.'); await askPhone('install');
+    } catch { localStorage.removeItem(TRIED); if (byUser) toast('업데이트를 설치하지 못했어요. 잠시 뒤 다시 해 주세요.'); }
+    busy = false; paint();
+  };
+  const check = async byUser => {
+    if (busy) return true;
+    busy = true; if (byUser) paint('확인 중…');
+    let ok = true;
+    try { found = (pc ? await pc.core.invoke('update_check') : await askPhone('check')) || ''; } catch { ok = false; }
+    busy = false; paint();
+    if (!ok) { if (byUser) toast('새 버전을 확인하지 못했어요.'); }
+    else if (!found) { if (byUser) toast('최신 버전이에요.'); }
+    else if (pc) install(byUser);
+    else toast(`새 버전(${found})이 나왔어요.`,() => install(true),'설치');
+    return ok;
+  };
+  $('upd').onclick = () => found ? install(true) : check(true);
+  const loop = async () => { const ok = await check(false); if (pc) setTimeout(loop,!ok ? 10*MIN : found && localStorage.getItem(TRIED) !== found ? MIN : 60*MIN); };
+  setTimeout(loop,4000);
+})();
 
 /* 웹 주소로 열었을 때만: 홈 화면 설치와 오프라인 실행 */
 if (location.protocol.startsWith('http') && !document.documentElement.classList.contains('bare')) {

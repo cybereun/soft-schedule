@@ -14,3 +14,8 @@ build/
 local.properties
 node_modules/
 desktop.ini
+
+# 업데이트 서명 키
+updater.key
+updater.pass
+*.sig

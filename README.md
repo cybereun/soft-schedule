@@ -27,6 +27,7 @@
 - 표기 언어(영어·한국어), 한 주의 시작, 12·24시간 표시 설정
 - 백업 파일 저장과 불러오기
 - Windows: PC 켤 때 자동 실행, 항상 위에 표시 (설정에서 각각 켜고 끄기)
+- 자동 업데이트
 
 ## 사용법
 
@@ -34,6 +35,19 @@
 - **안드로이드**: 카드 바깥을 누르거나 뒤로 가기를 하면 닫힙니다.
 - 일정은 각 기기에만 저장되고 서로 자동으로 맞춰지지 않습니다. 옮길 때는 설정의 백업 저장·불러오기를 쓰세요.
 - 새로 정해지는 임시공휴일은 들어 있지 않을 수 있습니다.
+
+## 자동 업데이트
+
+- **Windows**: 켤 때와 한 시간마다 새 릴리스를 확인합니다. 새 버전이 있으면 내려받아 서명을 확인하고, 설치한 뒤 스스로 다시 켜집니다. 일정을 입력하는 중이면 입력이 끝날 때까지 기다립니다.
+- **안드로이드**: 앱을 열 때 확인하고 알려 줍니다. **설치**를 누르면 내려받아 설치합니다. 처음에는 "출처를 알 수 없는 앱" 허용과 설치 확인이 필요합니다.
+- 설정의 **업데이트 확인**으로 바로 확인할 수도 있습니다.
+- 저장소가 비공개인 동안 Windows는 이 저장소에 접근할 수 있는 계정으로 [GitHub CLI](https://cli.github.com)(`gh`)에 로그인된 PC에서만 업데이트를 받고, 안드로이드는 받을 수 없습니다.
+
+### 새 버전 내기
+
+1. 버전을 올립니다: `desktop/src-tauri/tauri.conf.json`, `desktop/src-tauri/Cargo.toml`, `android/app/build.gradle.kts`(`versionCode`도 1 올림)
+2. `.\build.ps1`을 실행합니다.
+3. 태그를 `v1.2.3` 형식으로 릴리스를 만들고 `SoftSchedule-Setup-x.y.z.exe`, 같은 이름의 `.exe.sig`, `SoftSchedule-x.y.z.apk`를 모두 올립니다. `.sig`가 없으면 Windows 앱은 그 릴리스를 건너뜁니다.
 
 ## 빌드
 
@@ -45,7 +59,7 @@
 .\build.ps1 -Target android    # apk
 ```
 
-Rust(MSVC), Node.js, JDK 17, Android SDK 35, Gradle 8.9가 필요합니다. 도구와 작업 폴더 경로는 `build.ps1` 위쪽에서 바꿉니다. 안드로이드 서명 키(`android/keystore.properties`, `*.jks`)는 저장소에 없으므로 직접 만들어 넣어야 합니다.
+Rust(MSVC), Node.js, JDK 17, Android SDK 35, Gradle 8.9가 필요합니다. 도구와 작업 폴더 경로는 `build.ps1` 위쪽에서 바꿉니다. 서명 키는 저장소에 없으므로 직접 만들어 넣어야 합니다: 안드로이드용 `android/keystore.properties`와 `*.jks`, 업데이트용 `desktop/updater.key`와 `desktop/updater.pass`(공개 키는 `update.rs`의 `KEY`).
 
 ## 글꼴
 

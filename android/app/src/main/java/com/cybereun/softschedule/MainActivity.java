@@ -31,10 +31,12 @@ public class MainActivity extends Activity {
     private volatile String insets = "0,0";
     private String pending;
     private ValueCallback<Uri[]> chooser;
+    private Updater updater;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         web = new WebView(this);
+        updater = new Updater(this, v -> runOnUiThread(() -> web.evaluateJavascript("window.softUpdate && softUpdate(" + (v == null ? "null" : "'" + v + "'") + ")", null)));
         web.setBackgroundColor(Color.TRANSPARENT);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setVerticalScrollBarEnabled(false);
@@ -101,11 +103,15 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        updater.close();
         web.destroy();
         super.onDestroy();
     }
 
     private final class Host {
+        @JavascriptInterface public String version() { return BuildConfig.VERSION_NAME; }
+        @JavascriptInterface public void check() { updater.check(); }
+        @JavascriptInterface public void install() { updater.install(); }
         @JavascriptInterface public String insets() { return insets; }
         @JavascriptInterface public void close() { runOnUiThread(MainActivity.this::finish); }
         @JavascriptInterface public void save(String name, String text) {

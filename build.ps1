@@ -19,7 +19,14 @@ if ($Target -ne 'android') {
   Copy-Item "$work\desktop\src-tauri\Cargo.lock" "$src\desktop\src-tauri" -Force
   $exe = Get-ChildItem "$work\desktop\src-tauri\target\release\bundle\nsis\*-setup.exe" | Sort-Object LastWriteTime | Select-Object -Last 1
   $ver = (Get-Content "$src\desktop\src-tauri\tauri.conf.json" -Raw -Encoding UTF8 | ConvertFrom-Json).version
-  Copy-Item $exe.FullName "$src\SoftSchedule-Setup-$ver.exe" -Force
+  $setup = "SoftSchedule-Setup-$ver.exe"
+  Copy-Item $exe.FullName "$work\$setup" -Force
+  # 자동 업데이트가 확인할 서명(.sig). 릴리스에 exe와 함께 올려야 앱이 새 버전으로 받아들인다.
+  Push-Location $work
+  cmd /c "npx --yes @tauri-apps/cli@2 signer sign -f `"$src\desktop\updater.key`" -p $(Get-Content "$src\desktop\updater.pass" -Raw) `"$work\$setup`"" | Out-Null
+  $code = $LASTEXITCODE; Pop-Location
+  if ($code) { throw "signing failed ($code)" }
+  Copy-Item "$work\$setup", "$work\$setup.sig" $src -Force
 }
 if ($Target -ne 'desktop') {
   robocopy "$src\android" "$work\android" /E /XD build .gradle /NJH /NJS /NFL /NDL | Out-Null
