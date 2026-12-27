@@ -7,6 +7,7 @@ import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.View;
 import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
@@ -26,15 +27,16 @@ import java.nio.charset.StandardCharsets;
 /** 투명한 창 위에 앱에 담긴 화면(assets/web)을 띄운다. */
 public class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
-    private static final int SAVE = 1, OPEN = 2;
+    private static final int SAVE = 1, OPEN = 2, NOTIFY = 3;
     private WebView web;
-    private volatile String insets = "0,0";
+    private volatile String insets = "0,0", date = "";
     private String pending;
     private ValueCallback<Uri[]> chooser;
     private Updater updater;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (state == null) readDate(getIntent());
         web = new WebView(this);
         updater = new Updater(this, v -> runOnUiThread(() -> web.evaluateJavascript("window.softUpdate && softUpdate(" + (v == null ? "null" : "'" + v + "'") + ")", null)));
         web.setBackgroundColor(Color.TRANSPARENT);
@@ -80,6 +82,26 @@ public class MainActivity extends Activity {
         web.loadUrl("https://" + HOST + "/index.html");
     }
 
+    /** 알림을 눌러 열었으면 그 일정의 날짜 */
+    private void readDate(Intent i) {
+        String d = i.getStringExtra("date");
+        date = d != null && d.matches("\\d{4}-\\d{2}-\\d{2}") ? d : "";
+    }
+
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        readDate(i);
+        if (!date.isEmpty()) web.evaluateJavascript("window.softGo && softGo('" + date + "')", null);
+    }
+
+    private void answerNotify() {
+        web.evaluateJavascript("window.softNotify && softNotify(" + Alarms.allowed(this) + ")", null);
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {
+        if (code == NOTIFY) answerNotify();
+    }
+
     @Override public void onBackPressed() {
         web.evaluateJavascript("window.softBack ? softBack() : false", r -> { if (!"true".equals(r)) finish(); });
     }
@@ -112,6 +134,20 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String version() { return BuildConfig.VERSION_NAME; }
         @JavascriptInterface public void check() { updater.check(); }
         @JavascriptInterface public void install() { updater.install(); }
+        @JavascriptInterface public String openDate() { String d = date; date = ""; return d; }
+        @JavascriptInterface public void alarms(String list) { Alarms.set(MainActivity.this, list); }
+        @JavascriptInterface public boolean canNotify() { return Alarms.allowed(MainActivity.this); }
+        @JavascriptInterface public void askNotify() {
+            runOnUiThread(() -> {
+                if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, NOTIFY);
+                else answerNotify();
+            });
+        }
+        @JavascriptInterface public void notifySettings() {
+            runOnUiThread(() -> startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())));
+        }
+        @JavascriptInterface public boolean canBackup() { return Backup.available(); }
+        @JavascriptInterface public boolean backup(String name, String text) { return Backup.save(MainActivity.this, name, text); }
         @JavascriptInterface public String insets() { return insets; }
         @JavascriptInterface public void close() { runOnUiThread(MainActivity.this::finish); }
         @JavascriptInterface public void save(String name, String text) {

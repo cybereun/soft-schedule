@@ -97,6 +97,8 @@ html:not(.desktop) .pc,html:not(.bare) .app{display:none}
 }
 .seg[data-pos="1"] i{transform:translateX(100%)}
 .seg[data-pos="2"] i{transform:translateX(200%)}
+.seg[data-pos="3"] i{transform:translateX(300%)}
+.seg[data-pos="4"] i{transform:translateX(400%)}
 .round{
   flex:none;display:grid;place-items:center;width:4.4rem;height:4.4rem;border-radius:50%;
   background:linear-gradient(145deg,#f1f2f6,#dfe3ec);box-shadow:var(--raised);color:var(--soft);
@@ -203,13 +205,17 @@ html:not(.desktop) .pc,html:not(.bare) .app{display:none}
 .opt{display:flex;justify-content:space-between;align-items:center;gap:1.5rem;font-size:1.45rem}
 .opt .seg{width:20rem;height:4rem;flex:none}
 .opt .seg button{font-size:1.35rem}
+.opt[hidden]{display:none}
+.opt small{display:block;margin-top:.2rem;font-size:1.2rem;color:var(--soft);word-break:break-all}
+.opt small:empty{display:none}
+#settings{gap:1.1rem}
 .data{display:flex;flex-wrap:wrap;gap:1.4rem;padding-top:.6rem}
 .data .btn{height:4.2rem;padding:0 1.8rem;font-size:1.35rem}
 .note{font-size:1.25rem;line-height:1.6;color:#6b7280;word-break:keep-all}
 
-.toast{position:fixed;left:50%;bottom:max(2.4rem,env(safe-area-inset-bottom));transform:translate(-50%,1.6rem);display:flex;align-items:center;gap:1.6rem;max-width:calc(100vw - 2.4rem);padding:0 2.2rem;min-height:4.8rem;border-radius:9rem;font-size:1.4rem;background:#34373f;color:#f1f2f6;box-shadow:0 1rem 2.6rem rgba(90,104,128,.4);opacity:0;visibility:hidden;transition:opacity .25s,transform .35s var(--ease),visibility 0s .3s}
+.toast{position:fixed;left:50%;bottom:max(2.4rem,env(safe-area-inset-bottom));transform:translate(-50%,1.6rem);display:flex;align-items:center;gap:1.6rem;width:max-content;max-width:calc(100vw - 2.4rem);padding:0 2.2rem;min-height:4.8rem;border-radius:9rem;font-size:1.4rem;background:#34373f;color:#f1f2f6;box-shadow:0 1rem 2.6rem rgba(90,104,128,.4);opacity:0;visibility:hidden;transition:opacity .25s,transform .35s var(--ease),visibility 0s .3s}
 .toast.on{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .25s,transform .35s var(--ease)}
-.toast button{color:#ff9a75;font-weight:600;height:4.4rem}
+.toast button{flex:none;white-space:nowrap;color:#ff9a75;font-weight:600;height:4.4rem}
 .toast button[hidden]{display:none}
 
 @media (max-width:560px){
@@ -284,6 +290,7 @@ html:not(.desktop) .pc,html:not(.bare) .app{display:none}
         <div class="field"><span>반복</span><div class="seg" id="fRepeat" role="group" aria-label="반복"><i></i><button type="button" data-v="">안 함</button><button type="button" data-v="weekly">매주</button></div></div>
         <label class="field">반복 종료일 (선택)<input id="fUntil" type="date"></label>
       </div>
+      <div class="field app"><span>알림</span><div class="seg" id="fAlarm" role="group" aria-label="알림"></div></div>
       <div class="acts">
         <button type="button" class="btn del" id="fDel">삭제</button>
         <button class="btn go" id="fSave">저장</button>
@@ -296,6 +303,9 @@ html:not(.desktop) .pc,html:not(.bare) .app{display:none}
       <div class="opt"><span>한국 공휴일</span><div class="seg" role="group" aria-label="한국 공휴일" data-set="hol"><i></i><button type="button" data-v="on">표시</button><button type="button" data-v="off">숨김</button></div></div>
       <div class="opt pc"><span>PC 켤 때 자동 실행</span><div class="seg" role="group" aria-label="PC 켤 때 자동 실행" data-set="boot"><i></i><button type="button" data-v="on">켜기</button><button type="button" data-v="off">끄기</button></div></div>
       <div class="opt pc"><span>항상 위에 표시</span><div class="seg" role="group" aria-label="항상 위에 표시" data-set="top"><i></i><button type="button" data-v="on">켜기</button><button type="button" data-v="off">끄기</button></div></div>
+      <div class="opt app"><span>일정 알림</span><div class="seg" role="group" aria-label="일정 알림" data-set="notify"><i></i><button type="button" data-v="on">켜기</button><button type="button" data-v="off">끄기</button></div></div>
+      <div class="opt app" id="bkRow"><span>자동 백업<small id="bkWhen"></small></span><div class="seg" role="group" aria-label="자동 백업" data-set="backup"><i></i><button type="button" data-v="on">켜기</button><button type="button" data-v="off">끄기</button></div></div>
+      <div class="opt app pc"><span>백업 폴더<small id="bkDir"></small></span><button type="button" class="btn" id="bkPick">폴더 바꾸기</button></div>
       <div class="opt app"><span id="ver">버전</span><button type="button" class="btn" id="upd">업데이트 확인</button></div>
       <div class="data">
         <button type="button" class="btn" id="exp">백업 저장</button>
@@ -303,7 +313,7 @@ html:not(.desktop) .pc,html:not(.bare) .app{display:none}
         <button type="button" class="btn" id="unsample">예시 일정 지우기</button>
         <input type="file" id="file" accept=".json,application/json" hidden>
       </div>
-      <p class="note">일정은 이 기기의 앱에만 저장됩니다. 공휴일은 2024~2035년을 표시하며, 새로 정해지는 임시공휴일은 들어 있지 않을 수 있어요.<br>© 2026 Lebi_Cybereun · Soft Schedule</p>
+      <p class="note">일정은 이 기기에만 저장되고 다른 기기와 자동으로 맞춰지지 않아요. 공휴일은 2024~2035년을 표시하며, 새로 정해지는 임시공휴일은 들어 있지 않을 수 있어요.<br>© 2026 Lebi_Cybereun · Soft Schedule</p>
     </div>
   </div></div>
 </main>
@@ -387,11 +397,15 @@ const isEvent = e => {
   if (!isDate(e.date) || (e.until && !isDate(e.until))) return false;
   return !e.time || /^([01]\d|2[0-3]):[0-5]\d$/.test(e.time);
 };
-const clean = e => ({id:String(e.id||uid()),date:e.date,time:e.time||'',title:e.title.trim().slice(0,80),note:String(e.note||'').slice(0,80),...(e.sample?{sample:true}:{}),
+/* 알림은 일정 시작 몇 분 전인지로 저장한다. 종일 일정은 오전 9시를 시작으로 본다 */
+const ALARM = {timed:[['','없음'],['0','정각'],['10','10분 전'],['60','1시간 전'],['1440','하루 전']],allday:[['','없음'],['0','당일 9시'],['1440','전날 9시']]};
+const isAlarm = v => ALARM.timed.some(([k]) => k && k === v);
+const clean = e => ({id:String(e.id||uid()),date:e.date,time:e.time||'',title:e.title.trim().slice(0,80),note:String(e.note||'').slice(0,80),...(e.sample?{sample:true}:{}),...(isAlarm(e.alarm)?{alarm:e.alarm}:{}),
   ...(e.repeat === 'weekly'?{repeat:'weekly',until:e.until||'',skip:(Array.isArray(e.skip)?e.skip:[]).filter(isDate)}:{})});
 
 let events, prefs;
-const DEF = {lang:'en',start:'1',clock:'24',hol:'on',view:'week',boot:'on',top:'on'};
+let hostSave = () => {}; // 앱에서만 채운다: 알림 다시 맞추기와 자동 백업
+const DEF = {lang:'en',start:'1',clock:'24',hol:'on',view:'week',boot:'on',top:'on',notify:'on',backup:'on'};
 function load(){
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(KEY)); } catch {}
@@ -400,7 +414,7 @@ function load(){
   if (!T[prefs.lang]) prefs.lang = DEF.lang;
 }
 function save(){
-  try { localStorage.setItem(KEY,JSON.stringify({events,prefs})); return true; }
+  try { localStorage.setItem(KEY,JSON.stringify({events,prefs})); hostSave(); return true; }
   catch { toast('저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요.'); return false; }
 }
 load();
@@ -420,6 +434,26 @@ const clock = t => {
   const h = +t.slice(0,2), p = prefs.lang === 'ko' ? (h<12?'오전':'오후') : (h<12?'AM':'PM'), c = `${h%12||12}:${t.slice(3)}`;
   return prefs.lang === 'ko' ? `${p} ${c}` : `${c} ${p}`;
 };
+
+/* 앞으로 1년 동안 울릴 알림. until이 지나면 늦게라도 울리지 않는다 */
+const stamp = d => `${iso(d)}T${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+const ring = (e,date) => { const d = new Date(`${date}T${e.time||'09:00'}`); d.setMinutes(d.getMinutes()-e.alarm); return d; };
+function upcoming(){
+  const from = iso(shift(now(),-1)), to = iso(shift(now(),366)), out = [];
+  for (const e of events) {
+    if (!e.alarm) continue;
+    for (let d = e.date; d <= to; d = iso(shift(parse(d),7))) {
+      if (d >= from && falls(e,d)) {
+        const day = parse(d), start = new Date(`${d}T${e.time||'00:00'}`), ko = prefs.lang === 'ko';
+        start.setHours(start.getHours()+(e.time?1:24));
+        const when = ko ? `${day.getMonth()+1}월 ${day.getDate()}일 (${T.ko.short[day.getDay()]})` : `${T.en.days[day.getDay()].slice(0,3)}, ${T.en.months[day.getMonth()].slice(0,3)} ${day.getDate()}`;
+        out.push({at:stamp(ring(e,d)),until:stamp(start),date:d,title:e.title,body:[`${when} ${clock(e.time)}`,e.note].filter(Boolean).join(' · ')});
+      }
+      if (e.repeat !== 'weekly') break;
+    }
+  }
+  return out.sort((a,b) => a.at < b.at ? -1 : 1).slice(0,1000);
+}
 
 /* ── 상태 ── */
 let sel = now(), panel = null, editing = null, spread = false;
@@ -615,6 +649,12 @@ function openPanel(p){
   $('setBtn').setAttribute('aria-expanded',p === 'settings');
 }
 const pick = (seg,v) => seg.querySelectorAll('button').forEach((b,i) => { const on = b.dataset.v === v; b.setAttribute('aria-pressed',on); if (on) seg.dataset.pos = i; });
+function alarmSeg(v){ // 종일이면 고를 수 있는 시각이 다르다
+  const list = $('fAll').checked ? ALARM.allday : ALARM.timed, seg = $('fAlarm');
+  seg.style.setProperty('--n',list.length);
+  seg.replaceChildren(document.createElement('i'),...list.map(([k,name]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.v = k; b.textContent = name; return b; }));
+  pick(seg,list.some(([k]) => k === v) ? v : '0');
+}
 const picked = seg => seg.querySelector('[aria-pressed=true]').dataset.v;
 const scopeSeg = $('scope').querySelector('.seg');
 let occ = '';             // 고치는 중인 반복 일정의 그날 날짜
@@ -622,7 +662,9 @@ function syncForm(){
   $('fRepeatRow').hidden = !$('scope').hidden && picked(scopeSeg) === 'one';
   $('fUntil').disabled = picked($('fRepeat')) !== 'weekly';
 }
-scopeSeg.onclick = $('fRepeat').onclick = e => { if (e.target.dataset.v === undefined) return; pick(e.currentTarget,e.target.dataset.v); syncForm(); };
+scopeSeg.onclick = $('fRepeat').onclick = $('fAlarm').onclick = e => { if (e.target.dataset.v === undefined) return; pick(e.currentTarget,e.target.dataset.v); syncForm(); };
+/* 화면보다 길어지면 열린 패널이 다 보이게 내려 준다 */
+const reveal = p => setTimeout(() => panel === p && $(p).scrollIntoView({block:'nearest',behavior:calm.matches?'auto':'smooth'}),640);
 function compose(ev){
   editing = ev ? ev.id : null; occ = iso(sel);
   $('scope').hidden = !(ev && ev.repeat); pick(scopeSeg,'one');
@@ -631,20 +673,21 @@ function compose(ev){
   const t = iso(sel) === iso(now()) && h < 24 ? String(h).padStart(2,'0')+':00' : '09:00';
   $('fTitle').value = ev?ev.title:''; $('fDate').value = occ; $('fNote').value = ev?ev.note:'';
   $('fAll').checked = !!ev && !ev.time; $('fTime').value = ev && ev.time || t; $('fTime').disabled = $('fAll').checked;
+  alarmSeg(ev ? ev.alarm || '' : '10');
   $('fDel').hidden = !ev;
   openPanel('form');
   $('fTitle').focus({preventScroll:true});
-  setTimeout(() => panel === 'form' && $('form').scrollIntoView({block:'nearest',behavior:calm.matches?'auto':'smooth'}),520);
+  reveal('form');
 }
 $('addBtn').onclick = () => panel === 'form' ? openPanel(null) : compose();
-$('setBtn').onclick = () => { openPanel(panel === 'settings' ? null : 'settings'); paintSettings(); };
-$('fAll').onchange = () => $('fTime').disabled = $('fAll').checked;
+$('setBtn').onclick = () => { openPanel(panel === 'settings' ? null : 'settings'); paintSettings(); reveal('settings'); };
+$('fAll').onchange = () => { $('fTime').disabled = $('fAll').checked; alarmSeg(picked($('fAlarm'))); };
 const moveSkip = (list,by) => list.map(d => iso(shift(parse(d),by)));
 $('form').onsubmit = e => {
   e.preventDefault();
   const old = events.find(x => x.id === editing), scope = old && old.repeat ? picked(scopeSeg) : 'all';
   const weekly = scope !== 'one' && picked($('fRepeat')) === 'weekly', date = $('fDate').value;
-  const next = {id:uid(),title:$('fTitle').value,date,time:$('fAll').checked?'':$('fTime').value,note:$('fNote').value.trim(),
+  const next = {id:uid(),title:$('fTitle').value,date,time:$('fAll').checked?'':$('fTime').value,note:$('fNote').value.trim(),alarm:picked($('fAlarm')),
     ...(weekly?{repeat:'weekly',until:$('fUntil').value,skip:[]}:{})};
   if (!next.title.trim()) { $('fTitle').value = ''; $('fTitle').reportValidity(); return; }
   if (!isEvent(next)) { toast('날짜를 다시 확인해 주세요.'); return; }
@@ -662,6 +705,7 @@ $('form').onsubmit = e => {
   }
   events = events.filter(alive);
   if (!save()) { events = before; return; }
+  if (next.alarm) alarmSet(next);
   openPanel(null); go(parse(date)); spread = of(date).length > 1; render(); $('addBtn').focus({preventScroll:true});
 };
 $('fDel').onclick = () => {
@@ -683,7 +727,7 @@ function paintSettings(){
   });
   $('unsample').hidden = !events.some(e => e.sample);
 }
-let hostSet = () => {}; // 데스크톱에서만 채운다
+let hostSet = () => {}, alarmSet = () => {}; // 앱에서만 채운다
 document.querySelectorAll('[data-set]').forEach(g => g.onclick = e => {
   const v = e.target.dataset.v; if (!v) return;
   prefs[g.dataset.set] = v; save(); paintSettings(); render(); hostSet(g.dataset.set);
@@ -713,15 +757,22 @@ $('unsample').onclick = () => {
 
 /* ── 알림 ── */
 let timer;
-function toast(msg,undo,label = '되돌리기'){
+function toast(msg,undo,label = '되돌리기',ms = undo?6000:3500){
   const t = $('toast'), b = t.querySelector('button');
   t.querySelector('span').textContent = msg; b.textContent = label; b.hidden = !undo;
   b.onclick = () => { t.classList.remove('on'); undo && undo(); };
-  t.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => t.classList.remove('on'),undo?6000:3500);
+  t.classList.add('on'); clearTimeout(timer); timer = setTimeout(() => t.classList.remove('on'),ms);
 }
 
 addEventListener('storage',e => { if (e.key === KEY) { const v = prefs.view; load(); prefs.view = v; paintSettings(); render(); } });
 document.addEventListener('visibilitychange',() => { if (!document.hidden) render(); });
+/* 켜 둔 채 날이 바뀌면 오늘 표시를 옮기고, 오늘을 보고 있었으면 새 오늘로 넘어간다 */
+let day = iso(now());
+setInterval(() => {
+  const was = day; day = iso(now()); if (day === was) return;
+  if (iso(sel) === was && panel !== 'form') go(now()); else render();
+  hostSave();
+},20000);
 
 render();
 document.documentElement.classList.add('on');
@@ -732,10 +783,58 @@ if (window.SoftHost) softInsets();
 window.softBack = () => { if (!panel) return false; openPanel(null); document.activeElement?.blur(); return true; };
 if (window.SoftHost) document.addEventListener('click',e => { if (!e.target.closest('.card,.toast')) SoftHost.close(); });
 
+/* 알림과 자동 백업. 알림 시각은 앱(Rust·Java)에 넘겨 화면이 닫혀 있어도 울리게 한다 */
+const QUIET = 'soft-schedule:quiet'; // 트레이에 있을 때 업데이트하면 다시 켜져도 창을 띄우지 않는다
+window.softGo = d => { if (isDate(d) && panel !== 'form') go(parse(d)); };
+window.softRing = l => toast(`${l[0].title}${l.length > 1 ? ` 외 ${l.length-1}개` : ''} · ${l[0].body}`,() => softGo(l[0].date),'보기',6e5);
+if (window.__TAURI__ || window.SoftHost) {
+  const pc = window.__TAURI__, phone = window.SoftHost, BK = 'soft-schedule:backup', canBackup = pc || phone.canBackup();
+  let bk = {}, sent = '', wait, failed = false;
+  try { bk = JSON.parse(localStorage.getItem(BK)) || {}; } catch {}
+  bk.id ||= uid().slice(-4); // 다른 기기나 다시 설치한 앱의 백업을 덮어쓰지 않게 파일 이름에 붙인다
+  const keep = () => { try { localStorage.setItem(BK,JSON.stringify(bk)); } catch {} };
+  const paint = () => {
+    $('bkWhen').textContent = prefs.backup !== 'on' ? '' : failed ? (pc ? '저장하지 못했어요. 폴더를 확인해 주세요.' : '저장하지 못했어요') : bk.when ? `마지막 백업 ${bk.when}` : '일정을 넣으면 자동으로 저장해요';
+    $('bkDir').textContent = bk.dir || '문서 \\ Soft Schedule 백업';
+  };
+  const pushAlarms = () => {
+    const list = prefs.notify === 'on' ? upcoming() : [], text = JSON.stringify(list);
+    if (text === sent) return; sent = text;
+    if (phone) phone.alarms(text);
+    else pc.core.invoke('set_alarms',{list:list.map(a => ({...a,at:+new Date(a.at),until:+new Date(a.until)}))}).catch(() => sent = '');
+  };
+  const backup = async () => {
+    const own = events.filter(e => !e.sample);
+    if (!canBackup || prefs.backup !== 'on' || !own.length) return paint(); // 비어 있으면 지난 백업을 지킨다
+    const text = JSON.stringify({app:'soft-schedule',version:1,events:own},null,2), dir = bk.dir || '', d = new Date();
+    if (text === bk.text && dir === bk.at) return paint();
+    const name = `soft-schedule-auto-${iso(now())}-${bk.id}.json`;
+    try {
+      if (pc) await pc.core.invoke('auto_backup',{dir,name,text}); else if (!phone.backup(name,text)) throw 0;
+      Object.assign(bk,{text,at:dir,when:`${d.getMonth()+1}월 ${d.getDate()}일 ${stamp(d).slice(11)}`}); failed = false; keep();
+    } catch { if (!failed) toast('자동 백업을 저장하지 못했어요.'); failed = true; }
+    paint();
+  };
+  hostSave = () => { pushAlarms(); clearTimeout(wait); if (phone) backup(); else wait = setTimeout(backup,1000); };
+  const allow = () => { if (phone && !phone.canNotify()) phone.askNotify(); };
+  window.softNotify = ok => { if (!ok) toast('휴대폰 설정에서 알림이 꺼져 있어요.',() => phone.notifySettings(),'설정 열기'); };
+  hostSet = k => { if (k === 'notify' && prefs.notify === 'on') allow(); if (k === 'backup') paint(); };
+  alarmSet = e => {
+    if (prefs.notify !== 'on') return toast('설정에서 일정 알림이 꺼져 있어요.',() => { prefs.notify = 'on'; save(); paintSettings(); allow(); },'켜기');
+    allow();
+    if (!e.repeat && ring(e,e.date) <= new Date() && new Date(`${e.date}T${e.time||'23:59'}`) > new Date()) toast('알림 시각이 이미 지나서 이 알림은 울리지 않아요.');
+  };
+  $('bkPick').onclick = async () => {
+    try { const d = await pc.core.invoke('pick_folder'); if (d) { bk.dir = d; failed = false; keep(); paint(); await backup(); if (!failed) toast('백업 폴더를 바꿨어요.'); } } catch { toast('폴더를 열지 못했어요.'); }
+  };
+  $('bkRow').hidden = !canBackup; keep(); paint(); hostSave();
+  if (phone) softGo(phone.openDate());
+}
+
 /* 데스크톱: 창을 카드 크기에 맞춘다. 커질 때는 먼저 늘리고, 줄 때는 접힌 뒤에 줄인다 */
 if (window.__TAURI__) {
   const {window:W,dpi:{LogicalSize,PhysicalPosition}} = __TAURI__, win = W.getCurrentWindow();
-  const WIDTH = 568, PAD = 64, POS = 'soft-schedule:window';
+  const WIDTH = 568, PAD = 64, POS = 'soft-schedule:window', TRAY = 'soft-schedule:tray-told';
   let height = 0, timer2, chain = Promise.resolve(), ready = false;
   const target = () => {
     const calH = 44+56*+getComputedStyle($('cal')).getPropertyValue('--vis'), list = 60+44*+($('agenda').style.getPropertyValue('--extra')||0);
@@ -761,8 +860,12 @@ if (window.__TAURI__) {
     if (byUser) toast('자동 실행 설정을 바꾸지 못했어요.');
   };
   const top = () => win.setAlwaysOnTop(prefs.top === 'on').catch(() => {});
-  hostSet = k => { if (k === 'boot') boot(true); if (k === 'top') top(); };
-  $('winMin').onclick = () => win.minimize(); $('winClose').onclick = () => win.close();
+  const more = hostSet; hostSet = k => { more(k); if (k === 'boot') boot(true); if (k === 'top') top(); };
+  $('winMin').onclick = () => win.minimize();
+  $('winClose').onclick = () => { // 닫으면 트레이에 남는다. 처음 한 번만 알려 준다
+    if (!localStorage.getItem(TRAY)) { localStorage.setItem(TRAY,'1'); __TAURI__.core.invoke('notify',{title:'Soft Schedule은 트레이에 남아 있어요',body:'알림을 보내려고 꺼지지 않아요. 완전히 끄려면 트레이 아이콘을 오른쪽 클릭하고 종료를 누르세요.'}).catch(() => {}); }
+    win.close();
+  };
   $('card').addEventListener('pointerdown',e => { if (e.button === 0 && !e.target.closest('button,input,label,.cal,.seg,.ev')) win.startDragging(); });
   addEventListener('contextmenu',e => { if (!e.target.closest('input')) e.preventDefault(); });
   let saveT; win.onMoved(({payload:p}) => { clearTimeout(saveT); saveT = setTimeout(() => { if (p.x > -30000) localStorage.setItem(POS,JSON.stringify({x:p.x,y:p.y})); },400); });
@@ -772,7 +875,10 @@ if (window.__TAURI__) {
       const p = JSON.parse(localStorage.getItem(POS)), mons = await W.availableMonitors();
       if (p && mons.some(m => p.x+200 > m.position.x && p.x+200 < m.position.x+m.size.width && p.y+60 > m.position.y && p.y+60 < m.position.y+m.size.height)) await win.setPosition(new PhysicalPosition(p.x,p.y));
     } catch {}
-    await apply(Math.ceil(target())); ready = true; await top(); await win.show(); await win.setFocus(); boot(false);
+    await apply(Math.ceil(target())); ready = true; await top();
+    const quiet = localStorage.getItem(QUIET) === await __TAURI__.app.getVersion(); localStorage.removeItem(QUIET);
+    if (!quiet) { await win.show(); await win.setFocus(); }
+    boot(false);
   })();
 }
 
@@ -792,7 +898,7 @@ if (window.__TAURI__ || window.SoftHost) (async () => {
     if (!byUser && (panel === 'form' || localStorage.getItem(TRIED) === found)) return; // 입력 중이거나 이미 실패한 버전이면 미룬다
     busy = true; paint('설치 중…');
     try {
-      if (pc) { toast(`새 버전(${found})을 설치하고 다시 켤게요.`); localStorage.setItem(TRIED,found); await pc.core.invoke('update_install'); return; }
+      if (pc) { toast(`새 버전(${found})을 설치하고 다시 켤게요.`); localStorage.setItem(TRIED,found); if (!await pc.window.getCurrentWindow().isVisible()) localStorage.setItem(QUIET,found); await pc.core.invoke('update_install'); return; }
       toast('내려받는 중이에요. 설치되면 앱을 다시 열어 주세요.'); await askPhone('install');
     } catch { localStorage.removeItem(TRIED); if (byUser) toast('업데이트를 설치하지 못했어요. 잠시 뒤 다시 해 주세요.'); }
     busy = false; paint();

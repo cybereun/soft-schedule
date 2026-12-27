@@ -1,19 +1,15 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod alarm;
+mod backup;
 mod update;
 
-use tauri::Manager;
+use tauri::{
+    menu::{Menu, MenuItem},
+    tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
+    Manager, WindowEvent,
+};
 use winreg::{enums::HKEY_CURRENT_USER, RegKey};
-
-/// 저장 위치를 물어 백업 파일을 쓴다. 취소하면 false.
-#[tauri::command]
-async fn save_backup(window: tauri::WebviewWindow, name: String, text: String) -> Result<bool, String> {
-    let picked = rfd::AsyncFileDialog::new().set_parent(&window).set_file_name(name).add_filter("JSON", &["json"]).save_file().await;
-    match picked {
-        Some(file) => file.write(text.as_bytes()).await.map(|_| true).map_err(|e| e.to_string()),
-        None => Ok(false),
-    }
-}
 
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 /// 작업 관리자의 "시작 앱"에서 켜고 끈 상태. 첫 바이트가 홀수면 꺼진 것이다.
@@ -44,16 +40,53 @@ fn autostart(app: tauri::AppHandle, on: bool, by_user: bool) -> Result<bool, Str
     Ok(!blocked)
 }
 
+pub fn show(app: &tauri::AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+}
+
+/// 트레이 아이콘. 누르면 카드를 보이거나 숨기고, 오른쪽 클릭하면 메뉴가 나온다.
+fn tray(app: &tauri::App) -> tauri::Result<()> {
+    let menu = Menu::with_items(app, &[&MenuItem::with_id(app, "open", "열기", true, None::<&str>)?, &MenuItem::with_id(app, "quit", "종료", true, None::<&str>)?])?;
+    let mut icon = TrayIconBuilder::new()
+        .tooltip("Soft Schedule")
+        .menu(&menu)
+        .show_menu_on_left_click(false)
+        .on_menu_event(|app, e| if e.id.as_ref() == "quit" { app.exit(0) } else { show(app) })
+        .on_tray_icon_event(|icon, e| {
+            let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = e else { return };
+            let app = icon.app_handle();
+            match app.get_webview_window("main") {
+                Some(w) if w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false) => { let _ = w.hide(); }
+                _ => show(app),
+            }
+        });
+    if let Some(i) = app.default_window_icon() { icon = icon.icon(i.clone()); }
+    icon.build(app)?;
+    Ok(())
+}
+
 fn main() {
     tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
-            if let Some(w) = app.get_webview_window("main") {
-                let _ = w.unminimize();
-                let _ = w.show();
-                let _ = w.set_focus();
-            }
-        }))
-        .invoke_handler(tauri::generate_handler![save_backup, autostart, update::update_check, update::update_install])
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| show(app)))
+        .setup(|app| {
+            tray(app)?;
+            alarm::watch(app.handle().clone());
+            Ok(())
+        })
+        // 닫아도 끝내지 않고 트레이에 남아 알림을 보낸다. 끝내기는 트레이 메뉴에 있다.
+        .on_window_event(|w, e| if let WindowEvent::CloseRequested { api, .. } = e {
+            api.prevent_close();
+            let _ = w.hide();
+        })
+        .invoke_handler(tauri::generate_handler![
+            backup::save_backup, backup::pick_folder, backup::auto_backup,
+            alarm::set_alarms, alarm::notify,
+            autostart, update::update_check, update::update_install
+        ])
         .run(tauri::generate_context!())
         .expect("failed to start Soft Schedule");
 }
