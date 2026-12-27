@@ -2,6 +2,7 @@
 
 mod alarm;
 mod backup;
+mod cloud;
 mod update;
 
 use tauri::{
@@ -85,6 +86,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             backup::save_backup, backup::pick_folder, backup::auto_backup,
             alarm::set_alarms, alarm::notify,
+            cloud::cloud_base, cloud::cloud_login, cloud::cloud_logout, cloud::cloud_token,
             autostart, update::update_check, update::update_install
         ])
         .run(tauri::generate_context!())

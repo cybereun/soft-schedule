@@ -162,6 +162,8 @@ html:not(.desktop) .pc,html:not(.bare) .app{display:none}
 .ev strong{font-size:1.5rem;font-weight:500;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .2s}
 .ev span{flex:0 1 auto;min-width:3rem;font-size:1.3rem;color:#939aa8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ev svg{flex:none;width:1.3rem;height:1.3rem;color:#939aa8;margin-left:-.4rem}
+#fAlarmRow[hidden]{display:none}
+.ev.g::before{background:#5b8def;box-shadow:0 0 .6rem rgba(91,141,239,.55)}
 @media (hover:hover){.ev:hover strong{color:var(--accent-text)}}
 .more{flex:none;height:4.4rem;padding:0 1.6rem 0 .6rem;font:500 1.2rem var(--mono);color:var(--accent-text);display:flex;align-items:center;gap:.3rem;border-radius:1.6rem}
 .more svg{width:1.3rem;height:1.3rem;transition:transform .4s var(--ease)}
@@ -206,9 +208,26 @@ html:not(.desktop) .pc,html:not(.bare) .app{display:none}
 .opt .seg{width:20rem;height:4rem;flex:none}
 .opt .seg button{font-size:1.35rem}
 .opt[hidden]{display:none}
-.opt small{display:block;margin-top:.2rem;font-size:1.2rem;color:var(--soft);word-break:break-all}
+.opt small{display:block;margin-top:.2rem;font-size:1.2rem;color:var(--soft);word-break:keep-all;overflow-wrap:anywhere}
 .opt small:empty{display:none}
-#settings{gap:1.1rem}
+.note button{color:var(--accent-text);font-weight:500;padding:0 .4rem}
+/* 설정은 오목한 판에 담고, 그동안 달력과 일정은 흐리게 물러나 있는다 */
+#settings{gap:1.3rem;margin:2.2rem 0 2rem;padding:1.3rem 1.8rem 1.5rem;border-radius:2.8rem;background:#d9dee8;box-shadow:var(--pressed)}
+#settings .head{font-size:1.65rem;font-weight:500;color:var(--ink)}
+#settings .head button{width:3.4rem;height:3.4rem;border-radius:50%;display:grid;place-items:center;color:var(--accent);background:linear-gradient(145deg,#f3f4f7,#dfe3ec);box-shadow:-.3rem -.3rem .7rem rgba(255,255,255,.95),.3rem .4rem .8rem rgba(150,162,184,.5)}
+#settings .head button:active{box-shadow:var(--pressed);background:var(--well)}
+#settings .head svg{width:1.2rem;height:1.2rem}
+#settings .seg{background:#cfd5e1}
+#settings .opt .seg,#settings .opt .btn{width:17.6rem}
+#settings .data{gap:1rem}
+#settings .data .btn{padding:0 1.2rem}
+.hero,.cal,.line{transition:opacity .35s,filter .35s}
+.card.setting :is(.hero,.cal,.line){opacity:.42;filter:saturate(.5);cursor:pointer}
+#tabs{height:4.4rem}
+/* 탭을 바꿔도 카드 크기가 그대로이도록 한자리에 겹쳐 두고 고른 것만 보인다 */
+.tabs{display:grid}
+.tabs>div{grid-area:1/1;min-width:0;display:grid;gap:1.1rem;align-content:start}
+.tabs>div:not(.on){visibility:hidden}
 .data{display:flex;flex-wrap:wrap;gap:1.4rem;padding-top:.6rem}
 .data .btn{height:4.2rem;padding:0 1.8rem;font-size:1.35rem}
 .note{font-size:1.25rem;line-height:1.6;color:#6b7280;word-break:keep-all}
@@ -290,30 +309,44 @@ html:not(.desktop) .pc,html:not(.bare) .app{display:none}
         <div class="field"><span>반복</span><div class="seg" id="fRepeat" role="group" aria-label="반복"><i></i><button type="button" data-v="">안 함</button><button type="button" data-v="weekly">매주</button></div></div>
         <label class="field">반복 종료일 (선택)<input id="fUntil" type="date"></label>
       </div>
-      <div class="field app"><span>알림</span><div class="seg" id="fAlarm" role="group" aria-label="알림"></div></div>
+      <p class="note" id="fGoogle" hidden></p>
+      <div class="field app" id="fAlarmRow"><span>알림</span><div class="seg" id="fAlarm" role="group" aria-label="알림"></div></div>
       <div class="acts">
         <button type="button" class="btn del" id="fDel">삭제</button>
         <button class="btn go" id="fSave">저장</button>
       </div>
     </form>
-    <div class="panel" id="settings" hidden>
-      <div class="opt"><span>표기 언어</span><div class="seg" role="group" aria-label="표기 언어" data-set="lang"><i></i><button type="button" data-v="en">English</button><button type="button" data-v="ko">한국어</button></div></div>
-      <div class="opt"><span>한 주의 시작</span><div class="seg" role="group" aria-label="한 주의 시작" data-set="start"><i></i><button type="button" data-v="1">월요일</button><button type="button" data-v="0">일요일</button></div></div>
-      <div class="opt"><span>시간 표시</span><div class="seg" role="group" aria-label="시간 표시" data-set="clock"><i></i><button type="button" data-v="24">24시간</button><button type="button" data-v="12">12시간</button></div></div>
-      <div class="opt"><span>한국 공휴일</span><div class="seg" role="group" aria-label="한국 공휴일" data-set="hol"><i></i><button type="button" data-v="on">표시</button><button type="button" data-v="off">숨김</button></div></div>
-      <div class="opt pc"><span>PC 켤 때 자동 실행</span><div class="seg" role="group" aria-label="PC 켤 때 자동 실행" data-set="boot"><i></i><button type="button" data-v="on">켜기</button><button type="button" data-v="off">끄기</button></div></div>
-      <div class="opt pc"><span>항상 위에 표시</span><div class="seg" role="group" aria-label="항상 위에 표시" data-set="top"><i></i><button type="button" data-v="on">켜기</button><button type="button" data-v="off">끄기</button></div></div>
-      <div class="opt app"><span>일정 알림</span><div class="seg" role="group" aria-label="일정 알림" data-set="notify"><i></i><button type="button" data-v="on">켜기</button><button type="button" data-v="off">끄기</button></div></div>
-      <div class="opt app" id="bkRow"><span>자동 백업<small id="bkWhen"></small></span><div class="seg" role="group" aria-label="자동 백업" data-set="backup"><i></i><button type="button" data-v="on">켜기</button><button type="button" data-v="off">끄기</button></div></div>
-      <div class="opt app pc"><span>백업 폴더<small id="bkDir"></small></span><button type="button" class="btn" id="bkPick">폴더 바꾸기</button></div>
-      <div class="opt app"><span id="ver">버전</span><button type="button" class="btn" id="upd">업데이트 확인</button></div>
-      <div class="data">
-        <button type="button" class="btn" id="exp">백업 저장</button>
-        <button type="button" class="btn" id="imp">백업 불러오기</button>
-        <button type="button" class="btn" id="unsample">예시 일정 지우기</button>
-        <input type="file" id="file" accept=".json,application/json" hidden>
+    <div class="panel" id="settings" role="group" aria-labelledby="setTitle" hidden>
+      <div class="head"><span id="setTitle">설정</span><button type="button" id="setClose" aria-label="설정 닫기"><svg viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg></button></div>
+      <div class="seg" id="tabs" role="group" aria-label="설정 종류"><i></i><button type="button" data-v="look">화면</button><button type="button" class="app" data-v="app">알림·앱</button><button type="button" data-v="data">백업<span class="app">·동기화</span></button></div>
+      <div class="tabs">
+      <div data-tab="look">
+        <div class="opt"><span>표기 언어</span><div class="seg" role="group" aria-label="표기 언어" data-set="lang"><i></i><button type="button" data-v="en">English</button><button type="button" data-v="ko">한국어</button></div></div>
+        <div class="opt"><span>한 주의 시작</span><div class="seg" role="group" aria-label="한 주의 시작" data-set="start"><i></i><button type="button" data-v="0">일요일</button><button type="button" data-v="1">월요일</button></div></div>
+        <div class="opt"><span>시간 표시</span><div class="seg" role="group" aria-label="시간 표시" data-set="clock"><i></i><button type="button" data-v="24">24시간</button><button type="button" data-v="12">12시간</button></div></div>
+        <div class="opt"><span>한국 공휴일</span><div class="seg" role="group" aria-label="한국 공휴일" data-set="hol"><i></i><button type="button" data-v="on">표시</button><button type="button" data-v="off">숨김</button></div></div>
+        <p class="note">2024~2035년만 있고, 임시공휴일은 빠질 수 있어요.</p>
       </div>
-      <p class="note">일정은 이 기기에만 저장되고 다른 기기와 자동으로 맞춰지지 않아요. 공휴일은 2024~2035년을 표시하며, 새로 정해지는 임시공휴일은 들어 있지 않을 수 있어요.<br>© 2026 Lebi_Cybereun · Soft Schedule</p>
+      <div data-tab="app">
+        <div class="opt app"><span>일정 알림</span><div class="seg" role="group" aria-label="일정 알림" data-set="notify"><i></i><button type="button" data-v="on">켜기</button><button type="button" data-v="off">끄기</button></div></div>
+        <div class="opt pc"><span>PC 켤 때 자동 실행</span><div class="seg" role="group" aria-label="PC 켤 때 자동 실행" data-set="boot"><i></i><button type="button" data-v="on">켜기</button><button type="button" data-v="off">끄기</button></div></div>
+        <div class="opt pc"><span>항상 위에 표시</span><div class="seg" role="group" aria-label="항상 위에 표시" data-set="top"><i></i><button type="button" data-v="on">켜기</button><button type="button" data-v="off">끄기</button></div></div>
+        <div class="opt app"><span id="ver">버전</span><button type="button" class="btn" id="upd">업데이트 확인</button></div>
+        <p class="note">© 2026 Lebi_Cybereun · Soft Schedule</p>
+      </div>
+      <div data-tab="data">
+        <div class="opt app" id="cloudRow" hidden><span>구글 동기화<small id="cloudWhen"></small></span><button type="button" class="btn" id="cloudBtn">구글로 연결</button></div>
+        <div class="opt app" id="bkRow"><span>자동 백업<small id="bkWhen"></small></span><div class="seg" role="group" aria-label="자동 백업" data-set="backup"><i></i><button type="button" data-v="on">켜기</button><button type="button" data-v="off">끄기</button></div></div>
+        <div class="opt app pc"><span>백업 폴더<small id="bkDir"></small></span><button type="button" class="btn" id="bkPick">폴더 바꾸기</button></div>
+        <div class="data">
+          <button type="button" class="btn" id="exp">백업 저장</button>
+          <button type="button" class="btn" id="imp">백업 불러오기</button>
+          <button type="button" class="btn" id="unsample">예시 일정 지우기</button>
+          <input type="file" id="file" accept=".json,application/json" hidden>
+        </div>
+        <p class="note"><span id="where">일정은 이 기기에만 저장됩니다.</span> <button type="button" id="calBtn" hidden></button> <button type="button" id="cloudOff" hidden>연결 끊기</button></p>
+      </div>
+      </div>
     </div>
   </div></div>
 </main>
@@ -401,22 +434,61 @@ const isEvent = e => {
 const ALARM = {timed:[['','없음'],['0','정각'],['10','10분 전'],['60','1시간 전'],['1440','하루 전']],allday:[['','없음'],['0','당일 9시'],['1440','전날 9시']]};
 const isAlarm = v => ALARM.timed.some(([k]) => k && k === v);
 const clean = e => ({id:String(e.id||uid()),date:e.date,time:e.time||'',title:e.title.trim().slice(0,80),note:String(e.note||'').slice(0,80),...(e.sample?{sample:true}:{}),...(isAlarm(e.alarm)?{alarm:e.alarm}:{}),
-  ...(e.repeat === 'weekly'?{repeat:'weekly',until:e.until||'',skip:(Array.isArray(e.skip)?e.skip:[]).filter(isDate)}:{})});
+  ...(e.repeat === 'weekly'?{repeat:'weekly',until:e.until||'',skip:(Array.isArray(e.skip)?e.skip:[]).filter(isDate)}:{}),...(e.m > 0?{m:+e.m}:{})});
 
 let events, prefs;
+let gone = {};            // 지운 일정 {id: 지운 시각}. 다른 기기에 남은 것이 되살아나지 않게 한다
+let seen = new Map();     // 마지막으로 저장한 모습. 저장할 때 견주어 바뀐 일정에만 시각을 새로 찍는다
+let hostSync = () => {}; // 앱에서만 채운다: 곧 구글과 맞추기
 let hostSave = () => {}; // 앱에서만 채운다: 알림 다시 맞추기와 자동 백업
-const DEF = {lang:'en',start:'1',clock:'24',hol:'on',view:'week',boot:'on',top:'on',notify:'on',backup:'on'};
+const DEF = {lang:'en',start:'0',sun:1,clock:'24',hol:'on',view:'week',boot:'on',top:'on',notify:'on',backup:'on'};
 function load(){
   let raw = null;
   try { raw = JSON.parse(localStorage.getItem(KEY)); } catch {}
   events = raw && Array.isArray(raw.events) ? raw.events.filter(isEvent).map(clean) : samples();
+  gone = raw && raw.gone && typeof raw.gone === 'object' ? raw.gone : {};
+  seen = new Map(events.map(e => [e.id,e]));
   prefs = {...DEF,...(raw && raw.prefs)};
+  if (raw && raw.prefs && !raw.prefs.sun) prefs.start = '0'; // 1.3까지는 월요일이 기본이었다. 한 번만 바꾸고, 그 뒤 고른 값은 지킨다
   if (!T[prefs.lang]) prefs.lang = DEF.lang;
 }
+const write = () => localStorage.setItem(KEY,JSON.stringify({events,prefs,gone}));
 function save(){
-  try { localStorage.setItem(KEY,JSON.stringify({events,prefs})); hostSave(); return true; }
+  touch();
+  try { write(); hostSave(); return true; }
   catch { toast('저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요.'); return false; }
 }
+/* ── 기기끼리 합치기 ── 같은 일정은 나중에 고친 쪽을 남기고, 지운 뒤에 고친 것이 없으면 지운 채로 둔다 */
+const bare = e => JSON.stringify({...clean(e),m:0});
+function touch(){
+  const t = Date.now(), ids = new Set();
+  events = events.map(e => {
+    const o = seen.get(e.id); ids.add(e.id);
+    if (o && bare(o) === bare(e)) return e.m === o.m ? e : {...e,m:o.m};
+    const m = Math.max(t,(o && o.m || 0)+1,(gone[e.id] || 0)+1); delete gone[e.id]; // 기기 시계가 달라도 방금 고친 것이 이긴다
+    return {...e,m};
+  });
+  for (const [id,o] of seen) if (!ids.has(id) && !o.sample) gone[id] = Math.max(t,(o.m || 0)+1);
+  seen = new Map(events.map(e => [e.id,e]));
+}
+function merge(a,b){
+  const dead = {...a.gone}, by = new Map(), old = Date.now()-400*864e5;
+  for (const id in b.gone) dead[id] = Math.max(dead[id] || 0,b.gone[id]);
+  for (const e of [...a.events,...b.events]) {
+    const o = by.get(e.id), d = o ? (e.m || 0)-(o.m || 0) : 1;
+    if (d > 0 || (!d && bare(e) > bare(o))) by.set(e.id,e);
+  }
+  for (const [id,e] of by) if (dead[id] >= (e.m || 0)) by.delete(id); else delete dead[id];
+  for (const id in dead) if (!(dead[id] > old)) delete dead[id];
+  return {events:[...by.values()],gone:dead};
+}
+const pack = d => JSON.stringify({app:'soft-schedule',version:1,events:d.events.map(clean).sort((a,b) => a.id < b.id ? -1 : 1),gone:Object.fromEntries(Object.entries(d.gone).sort(([a],[b]) => a < b ? -1 : 1))});
+const unpack = text => { // 깨진 파일은 빈 것으로 보고, 더 새로운 앱이 쓴 파일은 건드리지 않는다
+  let d; try { d = JSON.parse(text); } catch { return {events:[],gone:{}}; }
+  if (d && d.version > 1) throw Error('newer');
+  const g = d && d.gone && typeof d.gone === 'object' ? d.gone : {};
+  return {events:(d && Array.isArray(d.events) ? d.events : []).filter(isEvent).map(clean),gone:Object.fromEntries(Object.entries(g).filter(([,t]) => t > 0))};
+};
 load();
 
 /* 반복 일정은 하나로 저장하고, 날짜마다 해당하는지만 따진다 */
@@ -427,7 +499,195 @@ const alive = e => { // 남은 날이 하나도 없는 반복인지
   for (let d = e.date; d <= e.until; d = iso(shift(parse(d),7))) if (!e.skip.includes(d)) return true;
   return false;
 };
-const of = date => events.filter(e => falls(e,date)).sort((a,b) => (a.time||'').localeCompare(b.time||'') || a.title.localeCompare(b.title));
+/* ── 구글 캘린더 ──
+   앱 일정(events)은 구글 캘린더에 짝이 되는 일정을 두고 서로 맞춘다. 짝의 id는 앱 일정 id로 정해지므로 여러 기기가 올려도 하나다.
+   구글에서 만든 일정은 따로 cal.list에 담아 함께 보여 주고, 고치거나 지우면 cal.ops에 적어 두었다가 구글에 보낸다. */
+const CAL = 'soft-schedule:gcal', TZ = Intl.DateTimeFormat().resolvedOptions().timeZone, DAY2 = ['SU','MO','TU','WE','TH','FR','SA'];
+let cal = {on:false,map:{},list:[],ops:[],at:0}; // map: 앱 일정 id → 마지막으로 맞췄을 때의 모습 {h:앱, r:구글, x:구글에서 따로 바꾼 날}
+try { cal = {...cal,...JSON.parse(localStorage.getItem(CAL))}; } catch {}
+const keepCal = () => { try { localStorage.setItem(CAL,JSON.stringify(cal)); } catch {} };
+const gid = id => 'soft'+[...id].map(c => c.codePointAt(0).toString(16)).join('').slice(0,900);
+const tidy = t => String(t || '').replace(/\s+/g,' ').trim();
+const hm = d => `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+const point = t => t.date ? {date:t.date,time:''} : {date:iso(new Date(t.dateTime)),time:hm(new Date(t.dateTime))};
+const span = r => r.start.date ? Math.max(1,Math.round((parse(r.end.date)-parse(r.start.date))/864e5)) : Math.max(0,Math.round((new Date(r.end.dateTime)-new Date(r.start.dateTime))/6e4));
+function range(date,time,long){ // 종일이면 long은 날 수, 아니면 분
+  if (!time) return {start:{date,dateTime:null,timeZone:null},end:{date:iso(shift(parse(date),long || 1)),dateTime:null,timeZone:null}};
+  const [h,m] = time.split(':').map(Number), a = parse(date), b = new Date(a.getFullYear(),a.getMonth(),a.getDate(),h,m+(long ?? 60));
+  return {start:{dateTime:`${date}T${time}:00`,timeZone:TZ,date:null},end:{dateTime:`${iso(b)}T${hm(b)}:00`,timeZone:TZ,date:null}};
+}
+const lastDay = e => e.until && iso(shift(parse(e.until),-((parse(e.until).getDay()-parse(e.date).getDay()+7)%7))); // 종료일 전 마지막 그 요일
+const skips = e => [...new Set(e.skip)].filter(d => d >= e.date && (!e.until || d <= e.until) && parse(d).getDay() === parse(e.date).getDay()).sort();
+const look = e => JSON.stringify([e.date,e.time,tidy(e.title),tidy(e.note),...(e.repeat ? [lastDay(e) || '',skips(e)] : [])]); // 두 쪽을 견주는 모습
+function rules(e,x){
+  if (!e.repeat) return null;
+  const u = e.until && lastDay(e), t = e.time.replace(':','')+'00', flat = d => d.replaceAll('-',''), ex = skips(e).filter(d => !x.includes(d));
+  const end = u && (e.time ? new Date(parse(u).setHours(23,59,59,0)).toISOString().replace(/[-:]|\.\d+/g,'') : flat(u));
+  return ['RRULE:FREQ=WEEKLY'+(end ? ';UNTIL='+end : ''),...(ex.length ? [e.time ? `EXDATE;TZID=${TZ}:${ex.map(d => flat(d)+'T'+t).join(',')}` : `EXDATE;VALUE=DATE:${ex.map(flat).join(',')}`] : [])];
+}
+const ruleDay = v => { // 20270110, 20270110T145959Z, 20270110T190000
+  const m = /^(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)(Z)?)?$/.exec(v); if (!m) return null;
+  return m[7] ? iso(new Date(Date.UTC(m[1],m[2]-1,m[3],m[4],m[5],m[6]))) : `${m[1]}-${m[2]}-${m[3]}`;
+};
+function weekly(lines,date){ // 앱이 그릴 수 있는 "매주 한 요일"만 받고, 아니면 null
+  const out = {until:'',skip:[]};
+  for (const l of lines) {
+    const at = l.indexOf(':'), name = l.slice(0,at).split(';')[0], val = l.slice(at+1);
+    if (name === 'EXDATE') { const d = val.split(',').map(ruleDay); if (d.includes(null)) return null; out.skip.push(...d); continue; }
+    if (name !== 'RRULE') return null;
+    const {FREQ,INTERVAL,BYDAY,UNTIL,COUNT,WKST,...rest} = Object.fromEntries(val.split(';').map(x => x.split('=')));
+    if (FREQ !== 'WEEKLY' || (INTERVAL || '1') !== '1' || (BYDAY && BYDAY !== DAY2[parse(date).getDay()]) || Object.keys(rest).length) return null;
+    if (UNTIL && !(out.until = ruleDay(UNTIL))) return null;
+    if (COUNT) out.until = iso(shift(parse(date),7*(COUNT-1)));
+  }
+  return out;
+}
+const softId = r => r.extendedProperties && r.extendedProperties.private && r.extendedProperties.private.softId;
+const others = r => (r.attendees || []).some(a => !a.self) || (r.organizer && r.organizer.self === false) || r.locked;
+function toApp(id,r,x){ // 구글 일정 → 앱 일정. 앱이 담을 수 없는 모양이면 null
+  if (others(r) || (r.start.date ? span(r) > 1 : span(r) >= 1440)) return null;
+  const p = point(r.start), w = r.recurrence ? weekly(r.recurrence,p.date) : null;
+  if (r.recurrence && !w) return null;
+  return clean({id,...p,title:tidy(r.summary) || '(제목 없음)',note:tidy(r.location),...(w ? {repeat:'weekly',until:w.until,skip:[...w.skip,...x]} : {})});
+}
+function toShow(r){ // 구글에서 만든 일정 → 화면에 보일 모양
+  const p = point(r.start), long = span(r), end = r.start.date ? iso(shift(parse(p.date),long-1)) : long < 1440 ? p.date : iso(new Date(new Date(r.end.dateTime)-1)); // 자정을 조금 넘기는 일정은 시작한 날에만
+  return {id:'g:'+r.id,g:r.id,u:r.updated,...p,end,long,title:tidy(r.summary).slice(0,80) || '(제목 없음)',note:tidy(r.location).slice(0,80),
+    ...(r.recurringEventId ? {rep:1} : {}),...(others(r) || (r.eventType && r.eventType !== 'default') ? {ro:1} : {})};
+}
+const googleOf = date => !cal.on ? [] : cal.list.filter(e => date >= e.date && date <= e.end).map(e => date > e.date && e.time ? {...e,time:''} : e);
+function changeGoogle(e,body){ // body가 없으면 삭제. 인터넷이 없어도 적어 두고 화면에는 바로 보인다
+  const old = cal.ops.find(o => o.g === e.g);
+  cal.ops = [...cal.ops.filter(o => o !== old),{g:e.g,u:old ? old.u : e.u,at:Date.now(),...(body ? {body:{...(old && old.body),...body}} : {del:1,hold:Date.now()+6500})}];
+  cal.list = withOps(cal.list); keepCal(); hostSync(body ? 0 : 7000); return old;
+}
+const withOps = list => cal.ops.reduce((l,o) => o.del ? l.filter(e => e.g !== o.g) : l.map(e => {
+  if (e.g !== o.g) return e;
+  const b = o.body, v = b.start ? toShow({id:e.g,summary:'x',start:b.start.date ? {date:b.start.date} : b.start,end:b.end.date ? {date:b.end.date} : b.end}) : e;
+  return {...e,date:v.date,end:v.end,time:v.time,long:v.long,title:b.summary ?? e.title,note:b.location ?? e.note};
+}),list);
+/* 앱 일정을 통째로 바꿔 넣는다. 고친 시각은 이미 정해져 있으므로 새로 찍지 않는다 */
+function adopt(list,dead){ events = list; gone = dead; seen = new Map(events.map(e => [e.id,e])); write(); hostSave(true); render(); }
+
+async function calSync(call,force){ // 앱 일정이 바뀌었으면 true
+  const P = '/calendar/v3/calendars/primary/events', began = Date.now(), today = iso(now()), own = () => events.filter(e => !e.sample);
+  const json = body => ({headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const one = async g => { const r = await call(`${P}/${g}`,{pass:[404,410]}); return r.ok ? r.json() : null; };
+  const all = async q => { const out = []; for (let page = '';;) {
+    const j = await (await call(`${P}?maxResults=2500&${q}${page}`)).json(); out.push(...(j.items || []));
+    if (!j.nextPageToken) return out; page = '&pageToken='+encodeURIComponent(j.nextPageToken);
+  } };
+  const stale = () => cal.ops.length || own().some(e => !cal.map[e.id] || cal.map[e.id].h !== look(e)) || Object.keys(cal.map).some(id => !events.some(e => e.id === id));
+  if (!force && cal.day === today && began-cal.at < 6*36e5 && !stale()) { // 구글 쪽에 바뀐 것이 없으면 여기서 끝낸다
+    const r = await call(`${P}?maxResults=1&fields=items(id),nextPageToken&updatedMin=${new Date(cal.at-6e5).toISOString()}`,{pass:[410]});
+    if (r.ok) { const j = await r.json(); if (!(j.items || []).length && !j.nextPageToken) return false; }
+  }
+  // 1. 구글 일정을 앱에서 고치거나 지운 것 보내기. 그 뒤에 구글에서 또 고쳤으면 그쪽을 남긴다
+  const sent = {};
+  for (let op; op = cal.ops.find(o => !o.hold || o.hold <= Date.now());) {
+    const r = await one(op.g);
+    if (r && r.status !== 'cancelled' && (r.updated === op.u || r.updated === sent[op.g] || Date.parse(r.updated) <= op.at)) {
+      const w = await call(`${P}/${op.g}`,{method:op.del ? 'DELETE' : 'PATCH',...(op.del ? {} : json(op.body)),pass:[400,403,404,410]});
+      if (w.status === 400 || w.status === 403) { const t = await w.text(); if (/rate|quota|accessNotConfigured|insufficient/i.test(t)) throw Object.assign(Error('http '+w.status),{status:w.status,text:t}); toast('구글 캘린더에서 바꿀 수 없는 일정이에요.'); }
+      else if (w.ok && !op.del) sent[op.g] = (await w.json()).updated;
+    }
+    cal.ops = cal.ops.filter(o => o !== op); keepCal();
+  }
+  // 2. 짝이 되는 구글 일정 모으기
+  const from = iso(shift(now(),-92)), to = iso(shift(now(),400)), win = `timeMin=${encodeURIComponent(parse(from).toISOString())}&timeMax=${encodeURIComponent(parse(to).toISOString())}`;
+  const far = new Map(), exc = new Map(), own1 = new Map(); // own1: 구글에서 그날만 따로 바꾼 날
+  for (const r of await all('privateExtendedProperty=soft%3D1')) {
+    const id = softId(r);
+    if (id && !r.recurringEventId && r.status !== 'cancelled' && r.id === gid(id)) far.set(id,r);
+  }
+  const lost = new Map();
+  for (const e of own()) if (cal.map[e.id] && !far.has(e.id)) { // 검색에 아직 안 잡힌 것일 수 있어 하나씩 직접 확인한다
+    const r = await one(gid(e.id)); if (r && r.status !== 'cancelled' && softId(r) === e.id) far.set(e.id,r); else lost.set(e.id,r);
+  }
+  for (const [id,r] of far) if (r.recurrence) { // 구글에서 그날만 지우거나 바꾼 날은 앱에서 건너뛴다
+    const x = (cal.map[id] && cal.map[id].x || []).filter(d => d < from), alt = [];
+    for (const i of await all(`${win}&singleEvents=true&showDeleted=true&iCalUID=${encodeURIComponent(r.iCalUID)}`)) {
+      if (i.recurringEventId !== r.id || !i.originalStartTime) continue;
+      const was = point(i.originalStartTime);
+      if (i.status === 'cancelled' || look({...point(i.start),title:i.summary,note:i.location}) !== look({...was,title:r.summary,note:r.location}) || span(i) !== span(r)) { x.push(was.date); if (i.status !== 'cancelled') alt.push(was.date); }
+    }
+    own1.set(id,alt);
+    exc.set(id,[...new Set(x)].sort());
+  }
+  // 3. 견주기. 여기는 끊기지 않으므로 그사이 고친 일정도 빠지지 않는다
+  let list = events, touched = false; const dead = {...gone}, todo = [], map = {...cal.map};
+  const put = (id,e) => { list = [...list.filter(v => v.id !== id),...(e ? [e] : [])]; touched = true; };
+  const lose = e => { put(e.id); dead[e.id] = Math.max(began,(e.m || 0)+1); delete map[e.id]; };
+  for (const [id,r] of far) {
+    const x = exc.get(id) || [], b = map[id], e = own().find(v => v.id === id), up = Date.parse(r.updated), c = toApp(id,r,x);
+    if (!c) { if (e) lose(e); delete map[id]; todo.push({free:id}); continue; } // 앱이 담을 수 없는 모양이 됐으면 구글 일정으로 넘긴다
+    const rh = look(c);
+    if (!e) {
+      if (dead[id] && ((b && b.r === rh) || dead[id] > up)) { todo.push({del:id}); continue; }
+      put(id,{...c,m:Math.max(up,(dead[id] || 0)+1)}); delete dead[id]; map[id] = {h:rh,r:rh,x}; continue;
+    }
+    const lh = look(e);
+    if (lh === rh) map[id] = {h:lh,r:rh,x};
+    else if (b && b.h === lh && b.r === rh) continue;
+    else if (b && b.r === rh ? false : (b && b.h === lh) || up > (e.m || 0)) { put(id,{...c,...(e.alarm ? {alarm:e.alarm} : {}),m:Math.max(up,(e.m || 0)+1)}); map[id] = {h:rh,r:rh,x}; }
+    else {
+      // 앱에서 고친 것을 보내되, 구글에서 그날만 지우거나 바꾼 것은 살린다. 반복의 날짜나 시각을 옮기면 그날만 바꾼 것은 자리를 잃으므로 원래 반복으로 돌린다
+      const moved = e.date !== c.date || e.time !== c.time, by = Math.round((parse(e.date)-parse(c.date))/864e5);
+      const back = moved && e.repeat ? (own1.get(id) || []).flatMap(d => [d,iso(shift(parse(d),by))]) : [], keep = x.filter(d => !back.includes(d));
+      const skip = e.repeat && c.repeat ? [...new Set([...e.skip.filter(d => !back.includes(d)),...skips({...e,skip:keep})])] : e.skip;
+      if (e.repeat && skip.join() !== e.skip.join()) put(id,{...e,skip,m:(e.m || 0)+1});
+      todo.push({fix:id,r,c,x:keep});
+    }
+  }
+  for (const e of own()) if (!far.has(e.id)) {
+    const b = map[e.id], r = lost.get(e.id);
+    if (!b) { todo.push({add:e.id}); continue; }
+    if (!lost.has(e.id)) continue;
+    if (!r || (r.status === 'cancelled' && b.h !== look(e) && (e.m || 0) > Date.parse(r.updated))) todo.push({add:e.id}); // 흔적도 없으면 다른 계정이고, 지운 뒤에 앱에서 고쳤으면 앱을 남긴다
+    else lose(e);
+  }
+  for (const id in map) if (!far.has(id) && !list.some(e => e.id === id)) delete map[id];
+  cal.map = map; if (touched) adopt(list,dead); keepCal();
+  // 4. 구글에 보내기. 하나씩 적어 두므로 중간에 끊겨도 이어서 한다
+  for (const t of todo) {
+    const id = t.add || t.fix || t.del || t.free, e = own().find(v => v.id === id), at = `${P}/${gid(id)}`;
+    if (t.del) { if (!e) { await call(at,{method:'DELETE',pass:[404,410]}); delete cal.map[id]; } }
+    else if (t.free) await call(at,{method:'PATCH',...json({extendedProperties:{private:{soft:null,softId:null}},reminders:{useDefault:true}}),pass:[404,410]});
+    else if (e) {
+      const h = look(e), x = t.x || [], full = {summary:e.title,location:e.note,...range(e.date,e.time),recurrence:rules(e,[]),reminders:{useDefault:false},extendedProperties:{private:{soft:'1',softId:id}}};
+      let w;
+      if (t.add) {
+        w = await call(P,{method:'POST',...json({id:gid(id),...full}),pass:[409]});
+        if (w.status === 409) { // 이미 있던 자리: 다른 기기가 먼저 올렸거나, 구글에서 지웠거나, 구글 일정으로 넘어간 것
+          const r = await one(gid(id)), alive = r && r.status !== 'cancelled', ours = alive && softId(r);
+          if (r && !ours && (alive || Date.parse(r.updated) > (e.m || 0))) { delete cal.map[id]; adopt(events.filter(v => v.id !== id),{...gone,[id]:Math.max(Date.now(),(e.m || 0)+1)}); touched = true; keepCal(); continue; }
+          w = await call(at,{method:'PATCH',...json({status:'confirmed',...full})});
+        }
+      } else {
+        const {r,c} = t, body = {}, time = e.date !== c.date || e.time !== c.time;
+        if (tidy(e.title) !== c.title) body.summary = e.title;
+        if (tidy(e.note) !== c.note) body.location = e.note;
+        if (time) Object.assign(body,range(e.date,e.time,!e.time === !c.time ? span(r) : undefined));
+        if (time || e.repeat !== c.repeat || (e.repeat && JSON.stringify([lastDay(e),skips(e)]) !== JSON.stringify([lastDay(c),skips(c)]))) body.recurrence = rules(e,time ? [] : x);
+        w = Object.keys(body).length ? await call(at,{method:'PATCH',...json(body)}) : {json:() => r};
+      }
+      const c = toApp(id,await w.json(),x); cal.map[id] = {h,r:c ? look(c) : h,x};
+    }
+    keepCal();
+  }
+  // 5. 구글에서 만든 일정 받아 두기
+  const ours = new Map(own().map(e => [gid(e.id),e])), show = [];
+  for (const r of await all(`${win}&singleEvents=true&fields=nextPageToken,items(id,status,summary,location,start,end,updated,recurringEventId,originalStartTime,attendees(self,responseStatus),organizer(self),locked,eventType)`)) {
+    if (r.status === 'cancelled' || !r.start || r.eventType === 'workingLocation' || ours.has(r.id) || (r.attendees || []).some(a => a.self && a.responseStatus === 'declined')) continue;
+    const e = ours.get(r.recurringEventId); if (e && falls(e,point(r.originalStartTime || r.start).date)) continue;
+    show.push(toShow(r));
+  }
+  cal.list = withOps(show); cal.at = began; cal.day = today; keepCal(); render();
+  return touched;
+}
+/* ── 구글 캘린더 끝 ── */
+
+const of = date => [...events.filter(e => falls(e,date)),...googleOf(date)].sort((a,b) => (a.time||'').localeCompare(b.time||'') || a.title.localeCompare(b.title));
 const clock = t => {
   if (!t) return T[prefs.lang].all;
   if (prefs.clock === '24') return t;
@@ -526,7 +786,7 @@ function paintItems(){
   const show = open ? list : list.slice(0,1);
   ul.replaceChildren(...show.map((e,i) => {
     const li = document.createElement('li'), b = document.createElement('button'), t = document.createElement('time'), s = document.createElement('strong');
-    b.type = 'button'; b.className = 'ev'; b.dataset.id = e.id;
+    b.type = 'button'; b.className = e.g ? 'ev g' : 'ev'; b.dataset.id = e.id;
     t.textContent = clock(e.time); s.textContent = e.title; b.append(t,s);
     if (e.note) { const n = document.createElement('span'); n.textContent = e.note; b.append(n); }
     if (e.repeat) b.insertAdjacentHTML('beforeend','<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="매주 반복"><path d="M2 6.500a4 4 0 0 1 4-3h6M10 1.500l2 2-2 2M12 7.500a4 4 0 0 1-4 3H2M4 12.500l-2-2 2-2"/></svg>');
@@ -637,14 +897,14 @@ addEventListener('keydown',e => {
 $('items').onclick = e => {
   if (e.target.closest('.none')) return compose();
   if (e.target.closest('.more')) { spread = !spread; render(); return; }
-  const b = e.target.closest('.ev'); if (b) compose(events.find(x => x.id === b.dataset.id));
+  const b = e.target.closest('.ev'); if (b) compose([...events,...cal.list].find(x => x.id === b.dataset.id));
 };
 
 /* ── 패널 ── */
 function openPanel(p){
   panel = p; if (p !== 'form') editing = null;
   if (p) { $('form').hidden = p !== 'form'; $('settings').hidden = p !== 'settings'; }
-  $('drawer').classList.toggle('open',!!p);
+  $('drawer').classList.toggle('open',!!p); $('card').classList.toggle('setting',p === 'settings');
   $('addBtn').setAttribute('aria-expanded',p === 'form'); $('addBtn').setAttribute('aria-label',p === 'form'?'닫기':'일정 추가');
   $('setBtn').setAttribute('aria-expanded',p === 'settings');
 }
@@ -658,28 +918,36 @@ function alarmSeg(v){ // 종일이면 고를 수 있는 시각이 다르다
 const picked = seg => seg.querySelector('[aria-pressed=true]').dataset.v;
 const scopeSeg = $('scope').querySelector('.seg');
 let occ = '';             // 고치는 중인 반복 일정의 그날 날짜
+let google = null;        // 고치는 중인 구글 일정
 function syncForm(){
-  $('fRepeatRow').hidden = !$('scope').hidden && picked(scopeSeg) === 'one';
+  $('fRepeatRow').hidden = !!google || (!$('scope').hidden && picked(scopeSeg) === 'one');
   $('fUntil').disabled = picked($('fRepeat')) !== 'weekly';
 }
 scopeSeg.onclick = $('fRepeat').onclick = $('fAlarm').onclick = e => { if (e.target.dataset.v === undefined) return; pick(e.currentTarget,e.target.dataset.v); syncForm(); };
 /* 화면보다 길어지면 열린 패널이 다 보이게 내려 준다 */
 const reveal = p => setTimeout(() => panel === p && $(p).scrollIntoView({block:'nearest',behavior:calm.matches?'auto':'smooth'}),640);
 function compose(ev){
-  editing = ev ? ev.id : null; occ = iso(sel);
+  editing = ev ? ev.id : null; google = ev && ev.g ? ev : null; occ = google ? ev.date : iso(sel);
+  const ro = !!(google && ev.ro);
+  $('fGoogle').hidden = !google; $('fAlarmRow').hidden = !!google; $('fSave').hidden = ro;
+  $('fGoogle').textContent = !google ? '' : ro ? '구글 캘린더에서만 고칠 수 있는 일정이에요.' : ev.rep ? '구글 캘린더의 반복 일정이에요. 이 날만 바뀌어요.' : '구글 캘린더 일정이에요. 고치면 구글에도 반영돼요.';
+  for (const i of ['fTitle','fDate','fNote','fAll']) $(i).disabled = ro;
   $('scope').hidden = !(ev && ev.repeat); pick(scopeSeg,'one');
   pick($('fRepeat'),ev && ev.repeat || ''); $('fUntil').value = ev && ev.until || ''; syncForm();
   const h = new Date().getHours()+1;
   const t = iso(sel) === iso(now()) && h < 24 ? String(h).padStart(2,'0')+':00' : '09:00';
   $('fTitle').value = ev?ev.title:''; $('fDate').value = occ; $('fNote').value = ev?ev.note:'';
-  $('fAll').checked = !!ev && !ev.time; $('fTime').value = ev && ev.time || t; $('fTime').disabled = $('fAll').checked;
+  $('fAll').checked = !!ev && !ev.time; $('fTime').value = ev && ev.time || t; $('fTime').disabled = ro || $('fAll').checked;
   alarmSeg(ev ? ev.alarm || '' : '10');
-  $('fDel').hidden = !ev;
+  $('fDel').hidden = !ev || ro;
   openPanel('form');
   $('fTitle').focus({preventScroll:true});
   reveal('form');
 }
 $('addBtn').onclick = () => panel === 'form' ? openPanel(null) : compose();
+$('setClose').onclick = () => { openPanel(null); $('setBtn').focus({preventScroll:true}); };
+/* 흐려진 곳을 누르면 설정을 닫는다 */
+$('card').addEventListener('click',e => { if (panel === 'settings' && e.target.closest('.hero,.cal,.line')) { e.stopPropagation(); e.preventDefault(); openPanel(null); } },true);
 $('setBtn').onclick = () => { openPanel(panel === 'settings' ? null : 'settings'); paintSettings(); reveal('settings'); };
 $('fAll').onchange = () => { $('fTime').disabled = $('fAll').checked; alarmSeg(picked($('fAlarm'))); };
 const moveSkip = (list,by) => list.map(d => iso(shift(parse(d),by)));
@@ -692,6 +960,14 @@ $('form').onsubmit = e => {
   if (!next.title.trim()) { $('fTitle').value = ''; $('fTitle').reportValidity(); return; }
   if (!isEvent(next)) { toast('날짜를 다시 확인해 주세요.'); return; }
   if (weekly && next.until && next.until < date) { toast('반복 종료일이 시작 날짜보다 빨라요.'); return; }
+  if (google) { // 바뀐 것만 보낸다
+    const g = google, body = {}, title = tidy(next.title), note = tidy(next.note);
+    if (title !== g.title) body.summary = title;
+    if (note !== g.note) body.location = note;
+    if (next.date !== g.date || next.time !== g.time) Object.assign(body,range(next.date,next.time,!next.time === !g.time ? g.long : undefined));
+    if (Object.keys(body).length) changeGoogle(g,body);
+    openPanel(null); go(parse(date)); spread = of(date).length > 1; render(); $('addBtn').focus({preventScroll:true}); return;
+  }
   const before = events, by = old ? Math.round((parse(date)-parse(occ))/864e5) : 0, rest = events.filter(x => x !== old);
   if (!old) events = [...events,clean(next)];
   else if (scope === 'one') events = [...rest,{...old,skip:[...old.skip,occ]},clean(next)];
@@ -709,6 +985,14 @@ $('form').onsubmit = e => {
   openPanel(null); go(parse(date)); spread = of(date).length > 1; render(); $('addBtn').focus({preventScroll:true});
 };
 $('fDel').onclick = () => {
+  if (google) {
+    const g = google, old = changeGoogle(g); openPanel(null); render(); $('addBtn').focus({preventScroll:true});
+    toast(g.rep ? '이 날 일정만 삭제했어요.' : '일정을 삭제했어요.',() => {
+      if (!cal.ops.some(o => o.g === g.g && o.del)) return toast('이미 구글에서 지워졌어요.');
+      cal.ops = [...cal.ops.filter(o => o.g !== g.g),...(old ? [old] : [])]; cal.list = [...cal.list.filter(e => e.g !== g.g),g]; keepCal(); render(); hostSync(0);
+    });
+    return;
+  }
   const old = events.find(x => x.id === editing); if (!old) return;
   const scope = old.repeat ? picked(scopeSeg) : 'all', rest = events.filter(x => x !== old);
   if (scope === 'one') events = [...rest,{...old,skip:[...old.skip,occ]}];
@@ -728,6 +1012,10 @@ function paintSettings(){
   $('unsample').hidden = !events.some(e => e.sample);
 }
 let hostSet = () => {}, alarmSet = () => {}; // 앱에서만 채운다
+const tab = v => { pick($('tabs'),v); document.querySelectorAll('[data-tab]').forEach(d => d.classList.toggle('on',d.dataset.tab === v)); };
+if (document.documentElement.classList.contains('bare')) $('tabs').style.setProperty('--n',3); else $('tabs').querySelector('[data-v=app]').remove();
+$('tabs').onclick = e => { const b = e.target.closest('button'); if (b) tab(b.dataset.v); };
+tab('look');
 document.querySelectorAll('[data-set]').forEach(g => g.onclick = e => {
   const v = e.target.dataset.v; if (!v) return;
   prefs[g.dataset.set] = v; save(); paintSettings(); render(); hostSet(g.dataset.set);
@@ -831,6 +1119,109 @@ if (window.__TAURI__ || window.SoftHost) {
   if (phone) softGo(phone.openDate());
 }
 
+/* 구글 드라이브의 앱 전용 공간에 있는 파일 하나로 기기끼리 맞춘다. 앱(Rust·Java)은 로그인과 토큰만 맡는다 */
+if (window.__TAURI__ || window.SoftHost) (async () => {
+  const pc = window.__TAURI__, phone = window.SoftHost, CLOUD = 'soft-schedule:cloud', FILE = 'events.json', headless = !!phone && phone.headless();
+  let st = {on:false}, busy = null, again = false, wait, base, state = '', calls = new Map(), nth = 0;
+  try { st = {...st,...JSON.parse(localStorage.getItem(CLOUD))}; } catch {}
+  const keep = () => { try { localStorage.setItem(CLOUD,JSON.stringify(st)); } catch {} };
+  window.softCloud = (id,r) => { const ok = calls.get(id); calls.delete(id); if (ok) ok(r); }; // 휴대폰의 대답 {token} 또는 {error}
+  const ask = async (what,fresh = false) => {
+    if (pc) return pc.core.invoke('cloud_'+what,what === 'token' ? {fresh} : {});
+    const r = await new Promise(ok => { calls.set(++nth,ok); phone.cloud(nth,what,fresh); });
+    if (r.error) throw r.error; return r.token;
+  };
+  base = pc ? await pc.core.invoke('cloud_base').catch(() => '') : phone.cloudBase();
+  if (!base) return headless && phone.done(); // 구글에 등록한 정보 없이 만든 앱
+  const paint = () => {
+    $('cloudWhen').textContent = state || (st.login ? '구글 로그인이 풀렸어요' : st.when ? `${st.when}에 맞췄어요` : '기기끼리, 구글 캘린더와도 맞춰요');
+    $('cloudBtn').textContent = !st.on ? '구글로 연결' : st.login ? '다시 로그인' : '지금 맞추기';
+    $('cloudOff').hidden = $('calBtn').hidden = !st.on; $('calBtn').textContent = cal.on ? '캘린더 끄기' : '캘린더 켜기';
+    $('where').textContent = st.on ? `구글 드라이브${cal.on ? '·캘린더' : ''}와 맞춰요.` : '일정은 이 기기에만 저장됩니다.';
+  };
+  const call = async (path,opt = {}) => {
+    for (let fresh = false;;fresh = true) {
+      const r = await fetch(base+path,{...opt,cache:'no-store',headers:{...opt.headers,Authorization:'Bearer '+await ask('token',fresh)}});
+      if (r.status === 401 && !fresh) continue;
+      if (!r.ok && !(opt.pass || []).includes(r.status)) { const text = await r.text().catch(() => ''); throw Object.assign(Error('http '+r.status),{status:r.status,text}); }
+      return r;
+    }
+  };
+  const mine = () => ({events:events.filter(e => !e.sample),gone});
+  const run = async () => {
+    const {files} = await (await call(`/drive/v3/files?spaces=appDataFolder&orderBy=createdTime&fields=files(id)&q=${encodeURIComponent(`name='${FILE}' and trashed=false`)}`)).json();
+    let far = {events:[],gone:{}};
+    for (const f of files) far = merge(far,unpack(await (await call(`/drive/v3/files/${f.id}?alt=media`)).text()));
+    const here = mine(), all = merge(here,far), text = pack(all); // 여기서부터 저장까지는 끊기지 않으므로 그사이 고친 일정도 빠지지 않는다
+    if (text !== pack(here)) {
+      events = [...events.filter(e => e.sample),...all.events]; gone = all.gone; seen = new Map(events.map(e => [e.id,e]));
+      write(); hostSave(true); render();
+    }
+    if (files.length === 1 && text === pack(far)) return;
+    if (files.length) await call(`/upload/drive/v3/files/${files[0].id}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:text});
+    else {
+      const cut = 'soft'+uid(), part = (type,body) => `--${cut}\r\nContent-Type: ${type}\r\n\r\n${body}\r\n`;
+      await call('/upload/drive/v3/files?uploadType=multipart',{method:'POST',headers:{'Content-Type':`multipart/related; boundary=${cut}`},
+        body:part('application/json; charset=UTF-8',JSON.stringify({name:FILE,parents:['appDataFolder']}))+part('application/json',text)+`--${cut}--`});
+    }
+    for (const f of files.slice(1)) await call(`/drive/v3/files/${f.id}`,{method:'DELETE'}); // 두 기기가 동시에 처음 연결했을 때 생긴 여분
+  };
+  const sync = async byUser => {
+    if (!st.on) return;
+    if (busy) { again = true; return busy; }
+    clearTimeout(wait);
+    if (byUser) { state = '맞추는 중…'; paint(); }
+    return busy = (async () => {
+      try {
+        do { again = false; await run(); if (cal.on && await calSync(call,byUser)) await run(); } while (again);
+        const d = new Date(); state = ''; st.login = false; st.when = `${d.getMonth()+1}월 ${d.getDate()}일 ${stamp(d).slice(11)}`; keep();
+        if (phone) phone.dirty(false);
+        if (byUser) toast('일정을 맞췄어요.');
+      } catch (e) {
+        const why = String(e && e.message || e);
+        const no = e && e.status === 403 && /insufficient/i.test(e.text), off = e && e.status === 403 && /accessNotConfigured|SERVICE_DISABLED/i.test(e.text);
+        if (why === 'login' || no) { st.login = true; keep(); }
+        state = why === 'login' ? '' : no ? '로그인할 때 캘린더 권한도 허용해 주세요' : off ? '구글에서 캘린더 API를 켜 주세요' : why === 'newer' ? '앱을 최신 버전으로 업데이트해 주세요' : '아직 못 맞췄어요. 연결되면 다시 해요';
+        if (byUser) toast(state || '구글 로그인이 풀렸어요.');
+      }
+      busy = null; paint();
+    })();
+  };
+  const before = hostSave;
+  hostSave = fromCloud => {
+    before(); if (!st.on || fromCloud === true) return;
+    if (phone) phone.dirty(true);
+    if (busy) again = true; else { clearTimeout(wait); wait = setTimeout(sync,phone?300:2000); }
+  };
+  hostSync = ms => {
+    if (phone) phone.dirty(true);
+    if (busy && !ms) again = true; else setTimeout(sync,ms || (phone?300:2000));
+  };
+  const calSet = on => { cal = {on,map:{},list:[],ops:[],at:0}; keepCal(); paint(); render(); };
+  $('calBtn').onclick = async () => {
+    if (!cal.on) { calSet(true); return sync(true); }
+    await busy; calSet(false); toast('캘린더 연동을 껐어요. 이미 맞춘 일정은 양쪽에 그대로 있어요.');
+  };
+  $('cloudBtn').onclick = async () => {
+    if (st.on && !st.login) return sync(true);
+    $('cloudBtn').disabled = true; state = pc ? '브라우저에서 로그인해 주세요' : ''; paint();
+    try { await ask('login'); if (!st.on) calSet(true); cal.at = 0; keepCal(); st.on = true; st.login = false; keep(); state = ''; await sync(true); if (phone) phone.syncJob(true); }
+    catch (e) { state = ''; toast(String(e) === 'cancel' ? '구글 연결을 취소했어요.' : String(e) === 'scope' ? '로그인할 때 두 가지 권한을 모두 허용해 주세요.' : '구글에 연결하지 못했어요. 잠시 뒤 다시 해 주세요.'); }
+    $('cloudBtn').disabled = false; paint();
+  };
+  $('cloudOff').onclick = async () => {
+    await ask('logout').catch(() => {}); await busy; st = {on:false}; state = ''; keep(); calSet(false); if (phone) { phone.dirty(false); phone.syncJob(false); }
+    paint(); toast('연결을 끊었어요. 일정은 이 기기에 그대로 있어요.');
+  };
+  $('cloudRow').hidden = false; paint();
+  await sync();
+  if (headless) return phone.done();
+  window.softSync = async () => { try { await sync(); } finally { phone.done(); } }; // 휴대폰이 뒤에 있을 때 SyncJob이 부른다
+  setInterval(() => { if (pc || !document.hidden) sync(); },pc?5*60000:60000);
+  document.addEventListener('visibilitychange',() => { if (!document.hidden) sync(); });
+  if (pc) addEventListener('focus',() => { if (!busy) { clearTimeout(wait); wait = setTimeout(sync,500); } });
+})();
+
 /* 데스크톱: 창을 카드 크기에 맞춘다. 커질 때는 먼저 늘리고, 줄 때는 접힌 뒤에 줄인다 */
 if (window.__TAURI__) {
   const {window:W,dpi:{LogicalSize,PhysicalPosition}} = __TAURI__, win = W.getCurrentWindow();
@@ -883,7 +1274,7 @@ if (window.__TAURI__) {
 }
 
 /* 새 버전: PC는 한 시간마다 확인해 스스로 설치하고 다시 켜진다. 휴대폰은 열 때 확인하고, 눌러서 설치한다 */
-if (window.__TAURI__ || window.SoftHost) (async () => {
+if (window.__TAURI__ || (window.SoftHost && !SoftHost.headless())) (async () => {
   const pc = window.__TAURI__, phone = window.SoftHost, VER = 'soft-schedule:version', TRIED = 'soft-schedule:update-tried', MIN = 60000;
   const mine = pc ? await pc.app.getVersion() : phone.version(), was = localStorage.getItem(VER);
   let found = '', busy = false, answer;

@@ -19,3 +19,7 @@ desktop.ini
 updater.key
 updater.pass
 *.sig
+
+# 구글 로그인 클라이언트
+google.json
+client_secret*.json

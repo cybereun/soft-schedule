@@ -1,7 +1,9 @@
 package com.cybereun.softschedule;
 
 import android.app.Activity;
+import android.app.PendingIntent;
 import android.content.Intent;
+import android.content.IntentSender;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.net.Uri;
@@ -13,43 +15,38 @@ import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
-import android.webkit.WebResourceRequest;
-import android.webkit.WebResourceResponse;
-import android.webkit.WebSettings;
 import android.webkit.WebView;
-import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
+import com.google.android.gms.auth.api.identity.Identity;
+import com.google.android.gms.common.api.ApiException;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 /** 투명한 창 위에 앱에 담긴 화면(assets/web)을 띄운다. */
 public class MainActivity extends Activity {
-    private static final String HOST = "appassets.androidplatform.net";
-    private static final int SAVE = 1, OPEN = 2, NOTIFY = 3;
+    private static final int SAVE = 1, OPEN = 2, NOTIFY = 3, LOGIN = 4;
+    /** 살아 있는 창 */
+    static MainActivity live;
     private WebView web;
     private volatile String insets = "0,0", date = "";
     private String pending;
     private ValueCallback<Uri[]> chooser;
     private Updater updater;
+    private final Host host = new Host();
+    private int login;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         if (state == null) readDate(getIntent());
+        live = this;
+        SyncJob.finish();
         web = new WebView(this);
         updater = new Updater(this, v -> runOnUiThread(() -> web.evaluateJavascript("window.softUpdate && softUpdate(" + (v == null ? "null" : "'" + v + "'") + ")", null)));
         web.setBackgroundColor(Color.TRANSPARENT);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setVerticalScrollBarEnabled(false);
-        WebSettings s = web.getSettings();
-        s.setJavaScriptEnabled(true);
-        s.setDomStorageEnabled(true);
-        s.setTextZoom(100);
-        s.setAllowFileAccess(false);
-        s.setAllowContentAccess(false);
-        web.addJavascriptInterface(new Host(), "SoftHost");
-        web.setWebViewClient(new Client());
         web.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (chooser != null) chooser.onReceiveValue(null);
@@ -79,7 +76,7 @@ public class MainActivity extends Activity {
             return in;
         });
         setContentView(root);
-        web.loadUrl("https://" + HOST + "/index.html");
+        Page.open(this, web, host);
     }
 
     /** 알림을 눌러 열었으면 그 일정의 날짜 */
@@ -93,6 +90,9 @@ public class MainActivity extends Activity {
         readDate(i);
         if (!date.isEmpty()) web.evaluateJavascript("window.softGo && softGo('" + date + "')", null);
     }
+
+    /** 창을 띄워 둔 채 다른 앱을 쓰는 동안 SyncJob이 부른다. */
+    void sync() { web.evaluateJavascript("window.softSync ? softSync() : SoftHost.done()", null); }
 
     private void answerNotify() {
         web.evaluateJavascript("window.softNotify && softNotify(" + Alarms.allowed(this) + ")", null);
@@ -111,6 +111,11 @@ public class MainActivity extends Activity {
         if (code == OPEN && chooser != null) {
             chooser.onReceiveValue(uri == null ? null : new Uri[]{uri});
             chooser = null;
+        } else if (code == LOGIN) {
+            if (result != RESULT_OK) host.cloudAnswer(login, null, "cancel");
+            else try {
+                Cloud.token(Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(data).getAccessToken(), (t, e) -> host.cloudAnswer(login, t, e));
+            } catch (ApiException e) { host.cloudAnswer(login, null, "failed"); }
         } else if (code == SAVE) {
             if (uri != null && pending != null) {
                 try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
@@ -125,18 +130,27 @@ public class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (live == this) live = null;
         updater.close();
         web.destroy();
         super.onDestroy();
     }
 
-    private final class Host {
+    private final class Host extends Page.Host {
+        Host() { super(MainActivity.this); }
+        @JavascriptInterface @Override public boolean headless() { return false; }
+        @JavascriptInterface @Override public void cloud(int id, String what, boolean fresh) {
+            if (!"login".equals(what)) { super.cloud(id, what, fresh); return; }
+            runOnUiThread(() -> Cloud.ask(MainActivity.this, what, fresh, (t, e) -> cloudAnswer(id, t, e), (PendingIntent i) -> {
+                login = id;
+                try { startIntentSenderForResult(i.getIntentSender(), LOGIN, null, 0, 0, 0); }
+                catch (IntentSender.SendIntentException e) { cloudAnswer(id, null, "failed"); }
+            }));
+        }
         @JavascriptInterface public String version() { return BuildConfig.VERSION_NAME; }
         @JavascriptInterface public void check() { updater.check(); }
         @JavascriptInterface public void install() { updater.install(); }
-        @JavascriptInterface public String openDate() { String d = date; date = ""; return d; }
-        @JavascriptInterface public void alarms(String list) { Alarms.set(MainActivity.this, list); }
-        @JavascriptInterface public boolean canNotify() { return Alarms.allowed(MainActivity.this); }
+        @JavascriptInterface @Override public String openDate() { String d = date; date = ""; return d; }
         @JavascriptInterface public void askNotify() {
             runOnUiThread(() -> {
                 if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, NOTIFY);
@@ -146,9 +160,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void notifySettings() {
             runOnUiThread(() -> startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())));
         }
-        @JavascriptInterface public boolean canBackup() { return Backup.available(); }
-        @JavascriptInterface public boolean backup(String name, String text) { return Backup.save(MainActivity.this, name, text); }
-        @JavascriptInterface public String insets() { return insets; }
+        @JavascriptInterface @Override public String insets() { return insets; }
         @JavascriptInterface public void close() { runOnUiThread(MainActivity.this::finish); }
         @JavascriptInterface public void save(String name, String text) {
             runOnUiThread(() -> {
@@ -156,21 +168,6 @@ public class MainActivity extends Activity {
                 startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
                         .setType("application/json").putExtra(Intent.EXTRA_TITLE, name), SAVE);
             });
-        }
-    }
-
-    /** 앱에 담긴 파일만 보여 주고 다른 주소는 열지 않는다. */
-    private final class Client extends WebViewClient {
-        @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return !HOST.equals(r.getUrl().getHost()); }
-        @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
-            Uri u = r.getUrl();
-            if ("data".equals(u.getScheme()) || "blob".equals(u.getScheme())) return null;
-            String path = u.getPath();
-            if (HOST.equals(u.getHost()) && path != null) {
-                String type = path.endsWith(".html") ? "text/html" : path.endsWith(".woff2") ? "font/woff2" : path.endsWith(".png") ? "image/png" : "application/octet-stream";
-                try { return new WebResourceResponse(type, "text/html".equals(type) ? "utf-8" : null, getAssets().open("web" + path)); } catch (IOException ignored) { }
-            }
-            return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", null, new java.io.ByteArrayInputStream(new byte[0]));
         }
     }
 }
