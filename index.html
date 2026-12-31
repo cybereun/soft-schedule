@@ -1069,7 +1069,8 @@ document.documentElement.classList.add('on');
 window.softInsets = () => { const [t,b] = SoftHost.insets().split(','), s = document.documentElement.style; s.setProperty('--sat',t+'px'); s.setProperty('--sab',b+'px'); };
 if (window.SoftHost) softInsets();
 window.softBack = () => { if (!panel) return false; openPanel(null); document.activeElement?.blur(); return true; };
-if (window.SoftHost) document.addEventListener('click',e => { if (!e.target.closest('.card,.toast')) SoftHost.close(); });
+/* 카드 바깥을 누르면 닫는다. 누른 버튼이 다시 그려져 사라지기 전에(달을 넘기는 날짜) 먼저 판단해야 해서 capture로 듣는다 */
+if (window.SoftHost) document.addEventListener('click',e => { if (!e.target.closest('.card,.toast')) SoftHost.close(); },true);
 
 /* 알림과 자동 백업. 알림 시각은 앱(Rust·Java)에 넘겨 화면이 닫혀 있어도 울리게 한다 */
 const QUIET = 'soft-schedule:quiet'; // 트레이에 있을 때 업데이트하면 다시 켜져도 창을 띄우지 않는다

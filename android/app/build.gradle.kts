@@ -12,8 +12,8 @@ android {
         applicationId = "com.cybereun.softschedule"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.4.0"
+        versionCode = 6
+        versionName = "1.4.1"
         // 시험할 때만 -Pfeed=http://127.0.0.1:포트 로 넣는다. 배포 빌드에서는 비어 있다.
         val feed = (project.findProperty("feed") as String?).orEmpty()
         buildConfigField("String", "FEED", "\"$feed\"")
